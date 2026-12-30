@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TracePilot</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>TracePilot</h1>
+    <p>Know what happened. Understand what might have happened. Verify before acting.</p>
+    <h2>Setup check</h2>
+    <ul>
+      <li>Flask server: running</li>
+      <li>AI settings: {{ "found" if status.ai else "missing, check .env" }}</li>
+      <li>Tavily key: {{ "found" if status.search else "missing, check .env" }}</li>
+    </ul>
+  </main>
+</body>
+</html>
