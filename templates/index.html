@@ -3,19 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TracePilot</title>
+  <title>TracePilot: find the cause, see the proof</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <main>
+  <header class="topbar">
     <h1>TracePilot</h1>
-    <p>Know what happened. Understand what might have happened. Verify before acting.</p>
-    <h2>Setup check</h2>
-    <ul>
-      <li>Flask server: running</li>
-      <li>AI settings: {{ "found" if status.ai else "missing, check .env" }}</li>
-      <li>Tavily key: {{ "found" if status.search else "missing, check .env" }}</li>
-    </ul>
+    <p>Find the cause. See the proof.</p>
+  </header>
+
+  <main class="desk">
+    <!-- Left side: the clues the engineer pastes in -->
+    <form id="incident-form" class="clues" novalidate>
+      <h2>What do you have?</h2>
+
+      <label for="sample">Sample incident</label>
+      <select id="sample">
+        <option value="">Start empty</option>
+      </select>
+
+      <label for="alerts">Alerts</label>
+      <textarea id="alerts" rows="2" wrap="off" spellcheck="false" placeholder="2026-12-31T23:50:00 ALERT Payments failing"></textarea>
+
+      <label for="logs">Logs</label>
+      <textarea id="logs" rows="9" wrap="off" spellcheck="false" placeholder="One line per event, starting with the date and time"></textarea>
+
+      <label for="changes">Recent changes</label>
+      <textarea id="changes" rows="3" wrap="off" spellcheck="false" placeholder="2026-12-31T23:48:00 Deployed checkout-service v2.4.1"></textarea>
+
+      <button id="analyse" type="submit">Analyse incident</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+
+    <!-- Right side: the report -->
+    <section id="results" class="report" aria-live="polite">
+      <div id="empty">
+        <h2>No report yet</h2>
+        <p>Choose a sample or paste your clues, then analyse the incident. The report keeps two things apart:</p>
+        <ul class="key">
+          <li class="proven">Solid line: proven. The exact words are in your clues.</li>
+          <li class="possible">Dashed line: possible. Check it before you act.</li>
+        </ul>
+        <button id="show-example" type="button" class="quiet">Show an example report</button>
+      </div>
+
+      <div id="loading" hidden>
+        <h2>Checking the clues</h2>
+        <div class="progress"></div>
+      </div>
+
+      <div id="report" hidden>
+        <p id="example-note" class="note" hidden>This is an example written by hand, not an analysis of your clues.</p>
+        <h2>What we know</h2>
+        <ul id="facts"></ul>
+        <h2>What might have gone wrong</h2>
+        <ul id="causes"></ul>
+        <h2>What to check next</h2>
+        <p class="hint">These checks only look. They don't change anything.</p>
+        <ol id="checks"></ol>
+      </div>
+    </section>
   </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

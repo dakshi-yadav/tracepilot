@@ -1,14 +1,20 @@
 """TracePilot: the Flask app that joins every part of the project together."""
 
+import json
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, render_template, request
 
 # Read the .env file, so the keys are available through os.getenv().
 load_dotenv()
 
 app = Flask(__name__)
+
+INCIDENTS_FOLDER = Path(__file__).parent / "incidents"
+INPUT_FIELDS = ("alerts", "logs", "changes")
+MAX_CHARACTERS = 20_000  # The limit for each box.
 
 
 def is_configured(name):
@@ -25,16 +31,58 @@ def get_status():
     }
 
 
+def load_incidents():
+    """Read every sample incident in the incidents folder."""
+    incidents = []
+    for path in sorted(INCIDENTS_FOLDER.glob("*.json")):
+        incident = json.loads(path.read_text(encoding="utf-8"))
+        incident["id"] = path.stem  # "incident1.json" becomes "incident1"
+        incidents.append(incident)
+    return incidents
+
+
+def find_input_error(data):
+    """Return a message if the engineer's input can't be used, or None if it's fine."""
+    if not isinstance(data, dict):
+        return "The request must be JSON with alerts, logs and changes."
+    for field in INPUT_FIELDS:
+        text = data.get(field, "")
+        if not isinstance(text, str):
+            return f"The {field} must be text."
+        if len(text) > MAX_CHARACTERS:
+            return f"The {field} are too long. Keep them under {MAX_CHARACTERS:,} characters."
+    if not data.get("logs", "").strip():
+        return "Add at least one log line, so there is evidence to check."
+    return None
+
+
 @app.route("/")
 def home():
-    """Show the homepage."""
-    return render_template("index.html", status=get_status())
+    """Show the dashboard."""
+    return render_template("index.html")
 
 
 @app.route("/health")
 def health():
     """Return a small JSON reply, to check that the server is running."""
     return jsonify({"app": "ok", **get_status()})
+
+
+@app.route("/incidents")
+def incidents():
+    """Send the sample incidents to the page."""
+    return jsonify(load_incidents())
+
+
+@app.route("/analyze", methods=["POST"])
+def analyze():
+    """Check the input. The analysis itself is added in the next modules."""
+    data = request.get_json(silent=True)
+    error = find_input_error(data)
+    if error:
+        return jsonify({"error": error}), 400
+    # 501 means "not built yet". We say so instead of returning a made-up report.
+    return jsonify({"error": "Your clues are valid, but the analysis isn't built yet."}), 501
 
 
 if __name__ == "__main__":

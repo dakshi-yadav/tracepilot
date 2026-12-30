@@ -1,3 +1,88 @@
-/* Plain starter styles. The real design comes in Module 1. */
-body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0; color: #1c2430; background: #f6f7f9; }
-main { max-width: 640px; margin: 64px auto; padding: 0 24px; }
+/* TracePilot styles.
+   One rule runs through the whole page: a SOLID line means proven, a DASHED line means possible. */
+
+@font-face { font-family: "Archivo"; src: url("fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("fonts/plex-mono.woff2") format("woff2"); font-display: swap; }
+
+:root {
+  --fog: #e6ecee;       /* page background */
+  --sheet: #fbfcfc;     /* report and input boxes */
+  --ink: #17303b;       /* text and top bar */
+  --ink-soft: #4b626c;  /* quieter text */
+  --line: #b4c2c8;
+  --proven: #0d6b58;
+  --possible: #8f5600;
+  --ruled-out: #a12f3b;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; background: var(--fog); color: var(--ink); font: 400 16px/1.5 "Archivo", system-ui, sans-serif; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; }
+ul { list-style: none; }
+h2 { font-size: 22px; font-weight: 650; line-height: 1.25; }
+:focus-visible { outline: 3px solid var(--possible); outline-offset: 2px; }
+
+/* Top bar */
+.topbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 32px; background: var(--ink); color: var(--sheet); }
+.topbar h1 { font-size: 24px; font-weight: 750; }
+
+/* Two columns: clues on the left, report on the right */
+.desk { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; min-height: calc(100vh - 60px); }
+
+/* Clues */
+.clues { padding: 24px 32px; }
+.clues label { display: block; margin: 14px 0 4px; font-weight: 600; }
+.clues select, .clues textarea { width: 100%; border: 1px solid var(--ink-soft); border-radius: 3px; background: var(--sheet); color: var(--ink); padding: 8px 10px; }
+.clues select { font: inherit; }
+.clues textarea { font: 13px/1.6 "Plex Mono", monospace; resize: vertical; }
+.clues textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+
+button { font: inherit; font-weight: 650; border-radius: 3px; cursor: pointer; }
+#analyse { width: 100%; margin-top: 16px; padding: 12px; border: 0; background: var(--ink); color: var(--sheet); }
+#analyse:hover { background: #0c1f28; }
+#analyse:disabled { background: var(--ink-soft); cursor: progress; }
+.quiet { padding: 8px 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); }
+.quiet:hover { background: var(--fog); }
+.error { margin-top: 12px; color: var(--ruled-out); font-weight: 600; }
+
+/* Report */
+.report { padding: 24px 40px 48px; background: var(--sheet); border-left: 1px solid var(--line); }
+.report > div { max-width: 720px; }
+.report p { max-width: 62ch; }
+#report h2 { margin: 28px 0 10px; }
+#report > h2:first-of-type { margin-top: 0; }
+#empty p { margin: 8px 0 16px; }
+.key { margin-bottom: 20px; }
+.note { margin-bottom: 20px; padding: 8px 12px; background: var(--fog); }
+.hint { margin-bottom: 8px; color: var(--ink-soft); }
+
+/* Solid means proven, dashed means possible */
+.proven, .possible, .ruled-out { margin-bottom: 10px; padding: 8px 0 8px 16px; }
+.proven { border-left: 5px solid var(--proven); }
+.possible { border-left: 5px dashed var(--possible); }
+.ruled-out { border-left: 1px solid var(--line); padding-left: 20px; }
+
+.proven code { display: block; font: 14px/1.5 "Plex Mono", monospace; overflow-wrap: anywhere; }
+.source { font-size: 14px; color: var(--proven); }
+#causes h3 { font-size: 18px; font-weight: 600; line-height: 1.35; }
+#causes strong { font-weight: 650; }
+.possible strong { color: var(--possible); }
+.ruled-out strong { color: var(--ruled-out); }
+.ruled-out h3 { text-decoration: line-through 2px var(--ruled-out); }
+#checks { padding-left: 22px; }
+#checks li { margin-bottom: 6px; padding-left: 4px; }
+
+/* Loading: a moving dashed line, because nothing is proven yet */
+.progress { height: 5px; margin-top: 16px; background: repeating-linear-gradient(90deg, var(--possible) 0 14px, transparent 14px 24px); animation: move 0.8s linear infinite; }
+@keyframes move { to { background-position: 24px 0; } }
+@media (prefers-reduced-motion: reduce) { .progress { animation: none; } }
+
+/* Phones and narrow windows: one column */
+@media (max-width: 860px) {
+  .desk { grid-template-columns: 1fr; }
+  .topbar, .clues, .report { padding-left: 20px; padding-right: 20px; }
+  .report { border-left: 0; border-top: 1px solid var(--line); }
+}

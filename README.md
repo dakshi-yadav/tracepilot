@@ -47,9 +47,9 @@ Alerts + logs + recent changes
         |
 Python reads the times ----------> Incident Log
         |
-Nebius suggests possible causes
-        |
 Tavily searches for known bugs, docs and outages
+        |
+Nebius suggests possible causes
         |
 Nebius looks for evidence against each cause
         |
@@ -84,6 +84,14 @@ The AI cannot mark its own guess as a fact.
 "Different sources" means, for example, one log line and one deployment record. Two copies of the same error count as one clue.
 
 TracePilot does not show percentages such as "95% sure", because it has no reliable way to measure them.
+
+### Design decisions
+
+- **Finding the start:** the incident starts at the first error line. The engineer can change it.
+- **Ruling out a cause:** each cause must quote the event it blames, so Python can compare the times.
+- **Facts:** a fact is shown as the exact line from the input, never reworded by the AI.
+- **Web results:** they never change a label. They only move a cause higher among causes with the same label.
+- **Secrets:** they are hidden before anything is sent to Nebius or Tavily.
 
 ## How we use Nebius
 
@@ -124,7 +132,10 @@ tracepilot/
 ├── templates/
 │   └── index.html        the web page
 ├── static/
-│   └── style.css         the page's styles
+│   ├── style.css         the page's styles
+│   ├── app.js            page logic: samples, sending clues, drawing the report
+│   ├── example_report.json   hand-written example, not a real analysis
+│   └── fonts/            Archivo and IBM Plex Mono (open licence)
 ├── app.py                Flask app that joins everything
 ├── llm.py                talks to the AI model
 ├── search.py             talks to Tavily
@@ -186,11 +197,14 @@ Then open http://127.0.0.1:5000 in your browser.
 
 ```json
 {
-  "alert": "2026-12-31T23:50 Payments failing",
-  "logs": ["2026-12-31T23:40 ERROR database connections full"],
-  "changes": ["2026-12-31T23:48 New checkout code went live"]
+  "title": "Wrong suspect: payments fail after a release",
+  "alerts": ["2026-12-31T23:50:00 ALERT Payments failing"],
+  "logs": ["2026-12-31T23:40:12 ERROR database connection pool full"],
+  "changes": ["2026-12-31T23:48:00 Deployed checkout-service v2.4.1"]
 }
 ```
+
+This is the format of each sample file in `incidents/`. The page sends the same three fields to `/analyze`, each as one block of text with one event per line.
 
 Always store the full date. Otherwise 00:05 is sorted before 23:50.
 
@@ -238,7 +252,7 @@ All data is made up.
 | Incident | What happens | What TracePilot should do |
 | --- | --- | --- |
 | **1. Wrong suspect** | New code is blamed, but the errors started earlier | Rule it out as the starting cause |
-| **2. Outside problem** | A provider outage or known bug | Find it through Tavily and move that cause up |
+| **2. Outside problem** | A provider outage or known bug | Use a real, public bug, find it through Tavily and move that cause up |
 | **3. Not enough proof** | Important logs are missing | Say it cannot tell yet, and list what is missing |
 
 ## Safety
@@ -264,7 +278,15 @@ All data is made up.
 - **Files:** `app.py`, `templates/index.html`, `static/style.css`, `requirements.txt`, `.env.example`, `.gitignore`
 - **How it works:** `load_dotenv()` reads `.env`, Flask matches the address to a function, and that function returns a page or JSON.
 - **Test:** run `python app.py`, then open http://127.0.0.1:5000 and http://127.0.0.1:5000/health
-- **Known limits:** it checks that a key is present, not that it works. No analysis yet.
+- **Known limits:** it checks that a key is present, not that it works.
+
+### Module 1: dashboard
+
+- **Implemented:** the input form, sample selector, loading and error states, input checks, and the report layout.
+- **Files:** `templates/index.html`, `static/style.css`, `static/app.js`, `static/example_report.json`, `incidents/incident1.json`, `app.py`
+- **How it works:** `app.js` gets the samples from `/incidents` and sends the clues to `/analyze`. Flask checks them and replies with JSON. A solid line on the page means proven, and a dashed line means possible.
+- **Test:** choose the sample and click **Analyse incident**. Then clear the logs and try again. Click **Show an example report** to see the layout.
+- **Known limits:** `/analyze` only checks the input. It returns "not built yet" instead of a made-up report.
 
 ## Progress
 

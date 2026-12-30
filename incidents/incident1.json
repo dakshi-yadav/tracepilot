@@ -1,0 +1,28 @@
+{
+  "title": "Wrong suspect: payments fail after a release",
+  "alerts": [
+    "2026-12-31T23:50:00 ALERT Payments failing: 6 of the last 10 checkouts returned an error"
+  ],
+  "logs": [
+    "2026-12-31T23:35:02 INFO user login ok",
+    "2026-12-31T23:36:14 INFO cart updated",
+    "2026-12-31T23:37:40 INFO payment completed order=1041",
+    "2026-12-31T23:38:30 INFO report job started workers=40",
+    "2026-12-31T23:39:05 INFO user login ok",
+    "2026-12-31T23:39:51 WARN database response slow",
+    "2026-12-31T23:40:12 ERROR database connection pool full",
+    "2026-12-31T23:41:03 INFO product page viewed",
+    "2026-12-31T23:42:27 ERROR database connection pool full",
+    "2026-12-31T23:44:10 INFO user login ok",
+    "2026-12-31T23:46:33 ERROR payment timed out waiting for database order=1044",
+    "2026-12-31T23:48:00 INFO checkout-service v2.4.1 started",
+    "2026-12-31T23:48:41 INFO product page viewed",
+    "2026-12-31T23:49:20 ERROR payment timed out waiting for database order=1047",
+    "2026-12-31T23:49:58 ERROR payment timed out waiting for database order=1048"
+  ],
+  "changes": [
+    "2026-12-31T18:30:00 Homepage banner updated",
+    "2026-12-31T22:05:00 Report job moved from 02:00 to 23:38",
+    "2026-12-31T23:48:00 Deployed checkout-service v2.4.1"
+  ]
+}

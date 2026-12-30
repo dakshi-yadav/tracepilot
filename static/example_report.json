@@ -1,0 +1,27 @@
+{
+  "facts": [
+    {"quote": "2026-12-31T23:38:30 INFO report job started workers=40", "source": "logs", "verified": true},
+    {"quote": "2026-12-31T23:40:12 ERROR database connection pool full", "source": "logs", "verified": true},
+    {"quote": "2026-12-31T23:48:00 Deployed checkout-service v2.4.1", "source": "changes", "verified": true}
+  ],
+  "causes": [
+    {
+      "text": "The report job used up the database connections",
+      "label": "Strongly supported",
+      "label_reason": "3 verified clues from 2 sources, and nothing against it.",
+      "next_check": "List the open database connections and see which service holds them."
+    },
+    {
+      "text": "The payment provider is down",
+      "label": "Unknown",
+      "label_reason": "No verified clues.",
+      "next_check": "Read the payment provider's public status page."
+    },
+    {
+      "text": "The new checkout release broke payments",
+      "label": "Ruled out as the starting cause",
+      "label_reason": "It went live at 23:48:00, after the first error at 23:40:12. It may still have made things worse.",
+      "next_check": "Compare the error count before and after 23:48:00."
+    }
+  ]
+}
