@@ -13,6 +13,7 @@
   --proven: #0d6b58;
   --possible: #8f5600;
   --ruled-out: #a12f3b;
+  --change: #2b5797;
 }
 
 * { box-sizing: border-box; }
@@ -46,7 +47,7 @@ button { font: inherit; font-weight: 650; border-radius: 3px; cursor: pointer; }
 #analyse:disabled { background: var(--ink-soft); cursor: progress; }
 .quiet { padding: 8px 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); }
 .quiet:hover { background: var(--fog); }
-.error { margin-top: 12px; color: var(--ruled-out); font-weight: 600; }
+.form-error { margin-top: 12px; color: var(--ruled-out); font-weight: 600; }
 
 /* Report */
 .report { padding: 24px 40px 48px; background: var(--sheet); border-left: 1px solid var(--line); }
@@ -74,6 +75,32 @@ button { font: inherit; font-weight: 650; border-radius: 3px; cursor: pointer; }
 .ruled-out h3 { text-decoration: line-through 2px var(--ruled-out); }
 #checks { padding-left: 22px; }
 #checks li { margin-bottom: 6px; padding-left: 4px; }
+
+/* Timeline */
+#report section + section { margin-top: 28px; }
+#report section > h2:first-child { margin-top: 0; }
+#timeline-section label { display: block; font-weight: 600; }
+#start { width: 100%; margin: 4px 0 16px; padding: 8px 10px; border: 1px solid var(--ink-soft); border-radius: 3px; background: var(--sheet); color: var(--ink); font: inherit; }
+#timeline { list-style: none; padding: 0; margin-bottom: 20px; }
+.day { padding: 8px 0 4px; font-weight: 600; }
+.event { position: relative; border-left: 3px solid var(--line); margin-left: 7px; }
+.event::before { content: ""; position: absolute; left: -8px; top: 9px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--sheet); background: var(--ink-soft); }
+.event button { display: grid; grid-template-columns: 76px 1fr; width: 100%; padding: 4px 8px 4px 18px; border: 0; background: transparent; color: var(--ink); text-align: left; font-weight: 400; }
+.event button:hover { background: var(--fog); }
+.event time { font-variant-numeric: tabular-nums; }
+.event span { overflow-wrap: anywhere; }
+.event small { display: block; font-size: 14px; font-weight: 600; }
+.event.normal button { color: var(--ink-soft); }
+.event.error::before { background: var(--ruled-out); }
+.event.warning::before { background: var(--sheet); border-color: var(--ruled-out); }
+.event.change::before { background: var(--change); border-radius: 0; }
+.event.change span { color: var(--change); font-weight: 600; }
+.event.alert::before { background: var(--ink); }
+.event.alert span { font-weight: 600; }
+/* The turning point: everything below this line happened after the trouble began */
+.event.start { margin-top: 34px; }
+.event.start::after { content: "Trouble starts here"; position: absolute; left: -10px; right: 0; top: -30px; border-bottom: 2px solid var(--ruled-out); color: var(--ruled-out); font-weight: 650; }
+#untimed { margin-top: 6px; font: 13px/1.6 "Plex Mono", monospace; overflow-wrap: anywhere; }
 
 /* Loading: a moving dashed line, because nothing is proven yet */
 .progress { height: 5px; margin-top: 16px; background: repeating-linear-gradient(90deg, var(--possible) 0 14px, transparent 14px 24px); animation: move 0.8s linear infinite; }

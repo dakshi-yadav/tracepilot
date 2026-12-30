@@ -140,6 +140,9 @@ tracepilot/
 ├── llm.py                talks to the AI model
 ├── search.py             talks to Tavily
 ├── checker.py            checks quotes and times, sets labels
+├── timeline.py           reads the times and puts events in order
+├── secrets_filter.py     hides passwords, keys and emails
+├── test_timeline.py      automatic tests for Module 2
 ├── requirements.txt
 ├── .env.example          settings template, safe to commit
 ├── .env                  your real API keys (never commit this)
@@ -212,9 +215,21 @@ Always store the full date. Otherwise 00:05 is sorted before 23:50.
 
 ```json
 {
-  "timeline": [
-    {"time": "2026-12-31T23:40", "type": "error", "text": "database connections full"}
-  ],
+  "timeline": {
+    "start_id": "logs-7",
+    "events": [
+      {
+        "id": "logs-7",
+        "source": "logs",
+        "line": 7,
+        "time": "2026-12-31T23:40:12",
+        "type": "error",
+        "text": "ERROR database connection pool full",
+        "quote": "2026-12-31T23:40:12 ERROR database connection pool full"
+      }
+    ],
+    "untimed": []
+  },
   "facts": [
     {
       "text": "The database reported full connections at 23:40",
@@ -243,7 +258,7 @@ Always store the full date. Otherwise 00:05 is sorted before 23:50.
 }
 ```
 
-Only Python sets `verified`, `label` and `label_reason`.
+Only Python sets `timeline`, `verified`, `label` and `label_reason`. So far, `/analyze` returns only `timeline`.
 
 ## Test incidents
 
@@ -286,7 +301,15 @@ All data is made up.
 - **Files:** `templates/index.html`, `static/style.css`, `static/app.js`, `static/example_report.json`, `incidents/incident1.json`, `app.py`
 - **How it works:** `app.js` gets the samples from `/incidents` and sends the clues to `/analyze`. Flask checks them and replies with JSON. A solid line on the page means proven, and a dashed line means possible.
 - **Test:** choose the sample and click **Analyse incident**. Then clear the logs and try again. Click **Show an example report** to see the layout.
-- **Known limits:** `/analyze` only checks the input. It returns "not built yet" instead of a made-up report.
+- **Known limits:** the page needs JavaScript. The example report is written by hand.
+
+### Module 2: incident timeline
+
+- **Implemented:** hiding secrets, reading times, sorting events, finding the first error, and showing how long before or after it each change happened.
+- **Files:** `timeline.py`, `secrets_filter.py`, `test_timeline.py`, `app.py`, `templates/index.html`, `static/app.js`, `static/style.css`
+- **How it works:** Flask hides secrets, then `build_timeline()` reads each line's time, names its type and sorts everything. No AI is used. The engineer can choose a different starting event, and can click an event to find its line.
+- **Test:** run `python -m unittest`, then analyse the sample incident.
+- **Known limits:** each line must start with a full date and time. Times without a time zone are treated as UTC. The secret filter catches common shapes only, so it can miss some.
 
 ## Progress
 
@@ -297,7 +320,7 @@ All data is made up.
 - [ ] Tavily results appear and affect the answer
 - [ ] Proof Check shows facts, causes and next steps
 - [ ] Evidence Passport opens on click
-- [ ] Incident Log timeline
+- [x] Incident Log timeline
 - [ ] Incidents 2 and 3 work
 - [ ] Backup demo video
 

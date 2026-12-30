@@ -70,14 +70,77 @@ function drawCause(cause) {
   return item;
 }
 
+// Select one line in an input box and scroll to it.
+function findInClues(event) {
+  const box = byId(event.source);
+  const lines = box.value.split("\n");
+  const from = lines.slice(0, event.line - 1).join("\n").length + (event.line > 1 ? 1 : 0);
+  box.focus();
+  box.setSelectionRange(from, from + (lines[event.line - 1] || "").length);
+  box.scrollTop = (event.line - 3) * parseFloat(getComputedStyle(box).lineHeight);
+}
+
+function drawEvent(event, startId) {
+  const item = makeElement("li", `event ${event.type}`);
+  if (event.id === startId) item.classList.add("start");
+  const button = makeElement("button");
+  button.type = "button";
+  button.append(makeElement("time", "", event.time.slice(11)));
+  const words = makeElement("span", "", event.text);
+  if (event.note) words.append(makeElement("small", "", event.note));
+  button.append(words);
+  button.addEventListener("click", () => findInClues(event));
+  item.append(button);
+  return item;
+}
+
+function drawTimeline(timeline) {
+  const { events, untimed, start_id: startId } = timeline;
+
+  // Show the date once, above the first event of each day.
+  const rows = [];
+  let day = "";
+  for (const event of events) {
+    if (event.time.slice(0, 10) !== day) {
+      day = event.time.slice(0, 10);
+      rows.push(makeElement("li", "day", day));
+    }
+    rows.push(drawEvent(event, startId));
+  }
+  byId("timeline").replaceChildren(...rows);
+
+  byId("start").replaceChildren(
+    ...events.map((event) => new Option(`${event.time.slice(11)}  ${event.text}`, event.id))
+  );
+  if (startId) byId("start").value = startId;
+  else byId("start").selectedIndex = -1;
+
+  byId("timeline-hint").textContent = events.length
+    ? "Click an event to find it in your clues."
+    : "No line starts with a full date and time, such as 2026-12-31T23:40:12.";
+  byId("start").disabled = events.length === 0;
+  byId("untimed").replaceChildren(
+    ...untimed.map((event) => makeElement("li", "", `${event.source}, line ${event.line}: ${event.quote}`))
+  );
+  byId("untimed-box").hidden = untimed.length === 0;
+}
+
+// Draw only the parts that the report contains.
 function drawReport(report, isExample) {
   byId("example-note").hidden = !isExample;
+  byId("timeline-section").hidden = !report.timeline;
+  byId("diagnosis-section").hidden = !report.causes;
+  if (report.timeline) drawTimeline(report.timeline);
+  if (report.causes) drawDiagnosis(report);
+  showState("report");
+}
+
+function drawDiagnosis(report) {
   byId("facts").replaceChildren(...report.facts.map(drawFact));
   byId("causes").replaceChildren(...report.causes.map(drawCause));
   byId("checks").replaceChildren(
     ...report.causes.map((cause) => makeElement("li", "", cause.next_check))
   );
-  showState("report");
 }
 
 async function showExample() {
@@ -87,14 +150,13 @@ async function showExample() {
 
 // ---------- Analysing ----------
 
-async function analyse(event) {
-  event.preventDefault(); // Stop the browser from reloading the page.
+async function analyse(startId = null) {
   showError("");
   showState("loading");
   byId("analyse").disabled = true;
   byId("analyse").textContent = "Analysing incident";
 
-  const clues = {};
+  const clues = { start_id: startId };
   for (const field of FIELDS) clues[field] = byId(field).value;
 
   try {
@@ -120,6 +182,10 @@ async function analyse(event) {
 // ---------- Connect the buttons to the functions ----------
 
 byId("sample").addEventListener("change", fillSample);
-byId("incident-form").addEventListener("submit", analyse);
+byId("incident-form").addEventListener("submit", (event) => {
+  event.preventDefault(); // Stop the browser from reloading the page.
+  analyse();
+});
+byId("start").addEventListener("change", () => analyse(byId("start").value));
 byId("show-example").addEventListener("click", showExample);
 loadSamples();

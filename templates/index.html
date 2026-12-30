@@ -32,7 +32,7 @@
       <textarea id="changes" rows="3" wrap="off" spellcheck="false" placeholder="2026-12-31T23:48:00 Deployed checkout-service v2.4.1"></textarea>
 
       <button id="analyse" type="submit">Analyse incident</button>
-      <p id="error" class="error" role="alert" hidden></p>
+      <p id="error" class="form-error" role="alert" hidden></p>
     </form>
 
     <!-- Right side: the report -->
@@ -54,13 +54,28 @@
 
       <div id="report" hidden>
         <p id="example-note" class="note" hidden>This is an example written by hand, not an analysis of your clues.</p>
-        <h2>What we know</h2>
-        <ul id="facts"></ul>
-        <h2>What might have gone wrong</h2>
-        <ul id="causes"></ul>
-        <h2>What to check next</h2>
-        <p class="hint">These checks only look. They don't change anything.</p>
-        <ol id="checks"></ol>
+
+        <section id="timeline-section">
+          <h2>What happened first</h2>
+          <p id="timeline-hint" class="hint">Click an event to find it in your clues.</p>
+          <label for="start">Trouble started at</label>
+          <select id="start"></select>
+          <ol id="timeline"></ol>
+          <div id="untimed-box" class="note">
+            <p>These lines have no full date and time, so they aren't in the order above.</p>
+            <ul id="untimed"></ul>
+          </div>
+        </section>
+
+        <section id="diagnosis-section">
+          <h2>What we know</h2>
+          <ul id="facts"></ul>
+          <h2>What might have gone wrong</h2>
+          <ul id="causes"></ul>
+          <h2>What to check next</h2>
+          <p class="hint">These checks only look. They don't change anything.</p>
+          <ol id="checks"></ol>
+        </section>
       </div>
     </section>
   </main>

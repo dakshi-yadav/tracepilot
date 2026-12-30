@@ -7,6 +7,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
+from secrets_filter import hide_secrets
+from timeline import build_timeline
+
 # Read the .env file, so the keys are available through os.getenv().
 load_dotenv()
 
@@ -76,13 +79,14 @@ def incidents():
 
 @app.route("/analyze", methods=["POST"])
 def analyze():
-    """Check the input. The analysis itself is added in the next modules."""
+    """Check the clues, hide secrets and return the report."""
     data = request.get_json(silent=True)
     error = find_input_error(data)
     if error:
         return jsonify({"error": error}), 400
-    # 501 means "not built yet". We say so instead of returning a made-up report.
-    return jsonify({"error": "Your clues are valid, but the analysis isn't built yet."}), 501
+    # Hide secrets first, so nothing after this line ever sees them.
+    clues = {field: hide_secrets(data.get(field, "")) for field in INPUT_FIELDS}
+    return jsonify({"timeline": build_timeline(clues, data.get("start_id"))})
 
 
 if __name__ == "__main__":
