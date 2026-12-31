@@ -1,12 +1,16 @@
 """TracePilot: the Flask app that joins every part of the project together."""
 
+import hashlib
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
+from checker import build_report, clean_causes
+from llm import AIError, challenge, suggest
 from search import search_web
 from secrets_filter import hide_secrets
 from timeline import build_timeline
@@ -19,6 +23,10 @@ app = Flask(__name__)
 INCIDENTS_FOLDER = Path(__file__).parent / "incidents"
 INPUT_FIELDS = ("alerts", "logs", "changes")
 MAX_CHARACTERS = 20_000  # The limit for each box.
+
+# The AI's ideas for each set of clues are saved here. Changing the start time is then instant,
+# and an earlier report can still be shown if the AI is busy.
+SAVED_IDEAS = Path(__file__).parent / "saved_ideas.json"
 
 
 def is_configured(name):
@@ -60,6 +68,37 @@ def find_input_error(data):
     return None
 
 
+def read_saved_ideas():
+    """Read the saved ideas. A missing or broken file counts as empty."""
+    try:
+        return json.loads(SAVED_IDEAS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def get_ideas(clues, timeline, ask_again=False):
+    """Search the web, then ask the AI to suggest causes and challenge them."""
+    # A fingerprint of the clues. The same clues always give the same one.
+    key = hashlib.sha256(json.dumps(clues, sort_keys=True).encode()).hexdigest()
+    saved = read_saved_ideas()
+    if key in saved and not ask_again:
+        return saved[key]
+
+    # Search for the event where the trouble started.
+    start = next((e for e in timeline["events"] if e["id"] == timeline["start_id"]), None)
+    ideas = {"web": search_web(start), "suggestion": None, "objections": None, "ai_message": "", "saved_at": ""}
+    try:
+        ideas["suggestion"] = suggest(clues, ideas["web"]["links"])
+        causes = clean_causes(ideas["suggestion"])
+        ideas["objections"] = challenge(clues, causes) if causes else {}
+    except AIError as error:
+        # Show the reason instead of an unchallenged or made-up diagnosis.
+        return {**ideas, "suggestion": None, "ai_message": str(error)}
+    saved[key] = {**ideas, "saved_at": datetime.now().strftime("%d %b, %H:%M")}
+    SAVED_IDEAS.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+    return ideas
+
+
 @app.route("/")
 def home():
     """Show the dashboard."""
@@ -88,10 +127,13 @@ def analyze():
     # Hide secrets first, so nothing after this line ever sees them.
     clues = {field: hide_secrets(data.get(field, "")) for field in INPUT_FIELDS}
     timeline = build_timeline(clues, data.get("start_id"))
+    ideas = get_ideas(clues, timeline, ask_again=data.get("ask_again") is True)
 
-    # Search the web for the event where the trouble started.
-    start = next((e for e in timeline["events"] if e["id"] == timeline["start_id"]), None)
-    return jsonify({"timeline": timeline, "web": search_web(start)})
+    report = {"timeline": timeline, "web": ideas["web"], "ai_message": ideas["ai_message"], "saved_at": ideas["saved_at"]}
+    if ideas["suggestion"] is not None:
+        # The AI had its say. From here on, Python decides.
+        report.update(build_report(ideas["suggestion"], ideas["objections"], timeline, ideas["web"]["links"]))
+    return jsonify(report)
 
 
 if __name__ == "__main__":

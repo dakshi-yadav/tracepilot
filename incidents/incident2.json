@@ -1,0 +1,20 @@
+{
+  "title": "Outside problem: checkout can't reach the payment service",
+  "alerts": [
+    "2021-09-30T14:10:00 ALERT Checkout failing: payment service unreachable"
+  ],
+  "logs": [
+    "2021-09-30T13:52:11 INFO payment completed order=884",
+    "2021-09-30T13:58:40 INFO payment completed order=885",
+    "2021-09-30T14:00:32 INFO payment completed order=886",
+    "2021-09-30T14:02:07 ERROR payment service call failed: SSL certificate problem: certificate has expired",
+    "2021-09-30T14:02:08 WARN certificate chain ends at DST Root CA X3, client uses OpenSSL 1.0.2",
+    "2021-09-30T14:03:15 INFO user login ok",
+    "2021-09-30T14:04:51 ERROR payment service call failed: SSL certificate problem: certificate has expired",
+    "2021-09-30T14:06:20 INFO product page viewed",
+    "2021-09-30T14:08:44 ERROR payment service call failed: SSL certificate problem: certificate has expired"
+  ],
+  "changes": [
+    "2021-09-28T10:20:00 Footer text updated"
+  ]
+}

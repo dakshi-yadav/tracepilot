@@ -56,17 +56,71 @@ function makeElement(tag, className, text) {
 
 function drawFact(fact) {
   const item = makeElement("li", "proven");
-  item.append(makeElement("code", "", fact.quote));
-  item.append(makeElement("span", "source", `Found in your ${fact.source}`));
+  item.append(drawQuote(fact));
   return item;
+}
+
+// A verified quote is a button that finds the line in the clues. An unverified one is plain text.
+function drawQuote(evidence) {
+  if (!evidence.verified) {
+    const box = makeElement("div", "quote not-found");
+    box.append(makeElement("code", "", evidence.quote));
+    box.append(makeElement("span", "source", "✗ Not found in your clues, so it doesn't count"));
+    return box;
+  }
+  const button = makeElement("button", "quote");
+  button.type = "button";
+  button.append(makeElement("code", "", evidence.quote));
+  const place = evidence.line ? `${evidence.source}, line ${evidence.line}` : evidence.source;
+  button.append(makeElement("span", "source", `✓ Found in your ${place}`));
+  if (evidence.reason) button.append(makeElement("span", "reason", evidence.reason));
+  if (evidence.line) button.addEventListener("click", () => findInClues(evidence));
+  return button;
+}
+
+// One part of the passport: a heading, then its items, or a plain note if there are none.
+function drawPart(title, items, emptyText) {
+  const part = makeElement("section");
+  part.append(makeElement("h4", "", title));
+  if (!items.length) {
+    part.append(makeElement("p", "", emptyText));
+    return part;
+  }
+  const list = makeElement("ul");
+  for (const child of items) {
+    const item = makeElement("li");
+    item.append(child);
+    list.append(item);
+  }
+  part.append(list);
+  return part;
+}
+
+function drawPassport(cause) {
+  const text = (words) => makeElement("p", "", words);
+  const passport = makeElement("div", "passport");
+  passport.append(
+    drawPart("What supports it", (cause.evidence_for || []).map(drawQuote), "Nothing in your clues."),
+    drawPart("What goes against it", (cause.evidence_against || []).map(drawQuote), "Nothing found."),
+    drawPart("What is missing", (cause.missing || []).map(text), "Nothing was listed.")
+  );
+  if (cause.weak_points?.length) passport.append(drawPart("Doubts raised by the AI, not proven", cause.weak_points.map(text)));
+  if (cause.web?.length) passport.append(drawPart("Similar cases on the web", cause.web.map(drawLinkTitle)));
+  if (cause.next_check) passport.append(drawPart("Check next", [text(cause.next_check)]));
+  return passport;
 }
 
 function drawCause(cause) {
   const ruledOut = cause.label.startsWith("Ruled out");
   const item = makeElement("li", ruledOut ? "ruled-out" : "possible");
-  item.append(makeElement("h3", "", cause.text));
-  item.append(makeElement("strong", "", cause.label));
-  item.append(makeElement("p", "", cause.label_reason));
+  // <details> opens and closes by itself, and works with the keyboard too.
+  const details = makeElement("details");
+  const summary = makeElement("summary");
+  summary.append(makeElement("h3", "", cause.text));
+  summary.append(makeElement("strong", "", cause.label));
+  summary.append(makeElement("p", "", cause.label_reason));
+  details.append(summary, drawPassport(cause));
+  item.append(details);
   return item;
 }
 
@@ -125,13 +179,17 @@ function drawTimeline(timeline) {
   byId("untimed-box").hidden = untimed.length === 0;
 }
 
-function drawLink(link) {
-  const item = makeElement("li", "possible");
+function drawLinkTitle(link) {
   const title = makeElement("a", "", link.title);
   title.href = link.url;
   title.target = "_blank";
   title.rel = "noopener noreferrer";
-  item.append(title);
+  return title;
+}
+
+function drawLink(link) {
+  const item = makeElement("li", "possible");
+  item.append(drawLinkTitle(link));
   item.append(makeElement("span", "kind", `${link.kind} on ${new URL(link.url).hostname}`));
   item.append(makeElement("p", "", link.snippet));
   return item;
@@ -143,12 +201,29 @@ function drawWeb(web) {
   byId("links").replaceChildren(...web.links.map(drawLink));
 }
 
+// The report has three tabs, and one is open at a time.
+const TABS = ["diagnosis", "timeline", "web"];
+
+function openTab(name) {
+  for (const tab of TABS) {
+    byId(`tab-${tab}`).setAttribute("aria-selected", tab === name);
+    byId(`${tab}-section`).hidden = tab !== name;
+  }
+}
+
 // Draw only the parts that the report contains.
-function drawReport(report, isExample) {
+function drawReport(report, isExample, keepTab = false) {
   byId("example-note").hidden = !isExample;
-  byId("timeline-section").hidden = !report.timeline;
-  byId("web-section").hidden = !report.web;
-  byId("diagnosis-section").hidden = !report.causes;
+  // Show a tab only if the report has that part.
+  byId("tab-timeline").hidden = !report.timeline;
+  byId("tab-web").hidden = !report.web;
+  if (isExample || !keepTab) openTab("diagnosis");
+  byId("diagnosis").hidden = !report.causes;
+  byId("ai-message").hidden = !report.ai_message;
+  byId("ai-message").textContent = report.ai_message || "";
+  byId("verdict").textContent = report.verdict || "There is no diagnosis this time";
+  byId("saved").hidden = !report.saved_at;
+  byId("saved-text").textContent = `The AI's ideas were saved on ${report.saved_at}.`;
   if (report.timeline) drawTimeline(report.timeline);
   if (report.web) drawWeb(report.web);
   if (report.causes) drawDiagnosis(report);
@@ -159,7 +234,7 @@ function drawDiagnosis(report) {
   byId("facts").replaceChildren(...report.facts.map(drawFact));
   byId("causes").replaceChildren(...report.causes.map(drawCause));
   byId("checks").replaceChildren(
-    ...report.causes.map((cause) => makeElement("li", "", cause.next_check))
+    ...report.causes.filter((cause) => cause.next_check).map((cause) => makeElement("li", "", cause.next_check))
   );
 }
 
@@ -170,13 +245,13 @@ async function showExample() {
 
 // ---------- Analysing ----------
 
-async function analyse(startId = null) {
+async function analyse(startId = null, askAgain = false) {
   showError("");
   showState("loading");
   byId("analyse").disabled = true;
   byId("analyse").textContent = "Analysing incident";
 
-  const clues = { start_id: startId };
+  const clues = { start_id: startId, ask_again: askAgain };
   for (const field of FIELDS) clues[field] = byId(field).value;
 
   try {
@@ -187,7 +262,7 @@ async function analyse(startId = null) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
-    drawReport(result, false);
+    drawReport(result, false, Boolean(startId) && !askAgain);
   } catch (error) {
     // A TypeError or SyntaxError means we never got a proper answer from Flask.
     const lostServer = error instanceof TypeError || error instanceof SyntaxError;
@@ -207,5 +282,7 @@ byId("incident-form").addEventListener("submit", (event) => {
   analyse();
 });
 byId("start").addEventListener("change", () => analyse(byId("start").value));
+for (const tab of TABS) byId(`tab-${tab}`).addEventListener("click", () => openTab(tab));
+byId("ask-again").addEventListener("click", () => analyse(byId("start").value, true));
 byId("show-example").addEventListener("click", showExample);
 loadSamples();

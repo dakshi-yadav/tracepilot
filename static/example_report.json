@@ -1,4 +1,5 @@
 {
+  "verdict": "Check this first: The report job used up the database connections",
   "facts": [
     {"quote": "2026-12-31T23:38:30 INFO report job started workers=40", "source": "logs", "verified": true},
     {"quote": "2026-12-31T23:40:12 ERROR database connection pool full", "source": "logs", "verified": true},
@@ -8,7 +9,13 @@
     {
       "text": "The report job used up the database connections",
       "label": "Strongly supported",
-      "label_reason": "3 verified clues from 2 sources, and nothing against it.",
+      "label_reason": "3 verified clues from the changes and the logs support it, and nothing was found against it.",
+      "evidence_for": [
+        {"quote": "2026-12-31T22:05:00 Report job moved from 02:00 to 23:38", "source": "changes", "verified": true},
+        {"quote": "2026-12-31T23:38:30 INFO report job started workers=40", "source": "logs", "verified": true},
+        {"quote": "2026-12-31T23:40:12 ERROR database connection pool full", "source": "logs", "verified": true}
+      ],
+      "missing": ["Which service holds the open connections"],
       "next_check": "List the open database connections and see which service holds them."
     },
     {

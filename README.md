@@ -49,9 +49,9 @@ Python reads the times ----------> Incident Log
         |
 Tavily searches for known bugs, docs and outages
         |
-Nebius suggests possible causes
+The AI suggests possible causes
         |
-Nebius looks for evidence against each cause
+The AI looks for evidence against each cause
         |
 Python checks every quote and sets the labels
         |
@@ -81,7 +81,9 @@ The AI cannot mark its own guess as a fact.
 | **Unknown** | No verified clues |
 | **Ruled out as the starting cause** | The times show it happened after the problem began |
 
-"Different sources" means, for example, one log line and one deployment record. Two copies of the same error count as one clue.
+"Different sources" means at least one clue from the recent changes and one from the logs. Two copies of the same error count as one clue. An alert says that something is wrong but not why, so it supports no single cause. If only routine events support a cause, it stays **Weakly supported**.
+
+Only a change or a normal event can be ruled out by time. Errors, warnings and alerts are symptoms, so a late one doesn't rule out a cause.
 
 TracePilot does not show percentages such as "95% sure", because it has no reliable way to measure them.
 
@@ -91,16 +93,20 @@ TracePilot does not show percentages such as "95% sure", because it has no relia
 - **Ruling out a cause:** each cause must quote the event it blames, so Python can compare the times.
 - **Facts:** a fact is shown as the exact line from the input, never reworded by the AI.
 - **Web results:** they never change a label. They only move a cause higher among causes with the same label.
-- **Secrets:** they are hidden before anything is sent to Nebius or Tavily.
+- **Secrets:** they are hidden before anything is sent to the AI service or Tavily.
 
-## How we use Nebius
+## The AI: OpenRouter now, Nebius next
 
-Nebius Token Factory runs the AI model. It is used in two steps:
+**This version runs on [OpenRouter](https://openrouter.ai), using free models.** Our Nebius Builders credits are still pending, so Nebius isn't connected yet.
+
+The AI is used in two steps:
 
 1. **Suggest:** read the incident and list facts and possible causes as JSON.
 2. **Challenge:** look for evidence that each suggested cause is wrong.
 
-> **Note:** while our Nebius credits are pending, development may use another OpenAI-compatible provider. Switching to Nebius only needs new values in `.env`. Remove this note once Nebius is connected.
+The app tries several free models in turn. If one is busy or its answer can't be read, it moves to the next.
+
+**Moving to Nebius:** Nebius Token Factory has the same type of API (OpenAI-compatible), so only `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env` need to change. No code changes are planned.
 
 ## How we use Tavily
 
@@ -116,7 +122,7 @@ Web results can support a possible cause, but they never become a confirmed fact
 
 - **Backend:** Python, Flask
 - **Frontend:** HTML, CSS, JavaScript
-- **AI:** Nebius Token Factory (OpenAI-compatible API)
+- **AI:** OpenRouter free models for now. Nebius Token Factory is planned, through the same OpenAI-compatible API
 - **Search:** Tavily Search API
 - **Data format:** JSON
 - **Version control:** Git and GitHub
@@ -144,6 +150,8 @@ tracepilot/
 ├── secrets_filter.py     hides passwords, keys and emails
 ├── test_timeline.py      automatic tests for Module 2
 ├── test_search.py        automatic tests for Module 3
+├── test_diagnosis.py     automatic tests for the AI, Proof Check and saved reports
+├── saved_ideas.json      made by the app, holds earlier AI answers (never commit this)
 ├── requirements.txt
 ├── .env.example          settings template, safe to commit
 ├── .env                  your real API keys (never commit this)
@@ -168,14 +176,14 @@ On macOS or Linux, activate it with `source venv/bin/activate`.
 Run `copy .env.example .env` (Windows), then fill in your values:
 
 ```
-LLM_BASE_URL=https://api.tokenfactory.nebius.com/v1/
+LLM_BASE_URL=https://openrouter.ai/api/v1
 LLM_API_KEY=your_key_here
-LLM_MODEL=your_model_name_here
+LLM_MODEL=prime-intellect/intellect-4:free,recursive/flint-v1.1:free,openrouter/free
 TAVILY_API_KEY=your_key_here
 FLASK_DEBUG=1
 ```
 
-If you are using OpenRouter for now, set `LLM_BASE_URL=https://openrouter.ai/api/v1`.
+For Nebius, set `LLM_BASE_URL=https://api.tokenfactory.nebius.com/v1/` and use a Nebius key and model name.
 
 **3. Keep secrets and packages out of GitHub**
 
@@ -263,7 +271,7 @@ Always store the full date. Otherwise 00:05 is sorted before 23:50.
 }
 ```
 
-Only Python sets `timeline`, `verified`, `label` and `label_reason`. So far, `/analyze` returns `timeline` and `web`. `web` holds the `query`, the `links` and a `message` if there are none.
+Only Python sets `timeline`, `verified`, `label` and `label_reason`. `web` holds the `query`, the `links` and a `message` if there are none. If the AI fails, `ai_message` says why, and there are no `facts` or `causes`.
 
 ## Test incidents
 
@@ -324,15 +332,50 @@ All data is made up.
 - **Test:** run `python -m unittest` (no key needed). Then add `TAVILY_API_KEY` to `.env`, restart the app and analyse the sample.
 - **Known limits:** the kind of page is judged only by its address. Each new search uses 1 Tavily credit. Tavily receives the cleaned error text, so check that it holds nothing private.
 
+### Module 4: AI suggests, then challenges
+
+- **Implemented:** two AI requests. The first suggests facts and causes. The second tries to prove each cause wrong.
+- **Files:** `llm.py`, `app.py`, `test_diagnosis.py`
+- **How it works:** both requests ask for JSON. If the reply can't be read, the app asks once more and then shows an error. If either request fails, no diagnosis is shown, but the timeline and web results still are.
+- **Test:** fill in the three `LLM_` settings in `.env`, then run `python llm.py`. It should print `The AI replied: {'hello': ['world']}`.
+- **Several models:** `LLM_MODEL` can hold more than one model, with commas between them. If one is busy or its answer can't be read, the next one is tried.
+- **Known limits:** answers can differ between runs. The quality depends on the model.
+
+### Module 5: Proof Check
+
+- **Implemented:** checking every quote, comparing times, choosing labels, ordering causes and hiding risky checks.
+- **Files:** `checker.py`, `app.py`, `templates/index.html`, `static/app.js`, `static/style.css`
+- **How it works:** the AI's ideas go through `build_report()`. A quote counts only if it is found in the engineer's clues. The label comes from fixed rules in `choose_label()`.
+- **Test:** run `python -m unittest`, then analyse the sample incident.
+- **Known limits:** Python proves that a quote is real, not that it is relevant. The AI still judges that. The risky-check filter looks at the first word of each sentence, so the engineer must still read every check.
+
+### Module 6: Evidence Passport
+
+- **Implemented:** each cause opens to show what supports it, what goes against it, what is missing, doubts raised by the AI, similar web pages and the next check.
+- **Files:** `static/app.js`, `static/style.css`, `templates/index.html`
+- **How it works:** a quote found in the clues gets a ✓ with its source and line, and clicking it highlights the line. A quote that isn't in the clues is crossed out and doesn't count.
+- **Test:** analyse a sample, then click **Open Evidence Passport** under a cause.
+- **Report layout:** the report has three tabs, **Proof Check**, **Incident Log** and **Web Search**. The Evidence Passport is inside Proof Check.
+
+### Saved reports
+
+- **Implemented:** the AI's ideas are saved in `saved_ideas.json`, so the same clues don't need the AI again. The page says when they were saved. **Ask the AI again** gets a fresh answer.
+- **Known limits:** the file holds the clues' quotes in plain text on this computer. Delete it to forget all saved reports.
+
+### Sample incidents
+
+- `incident1.json` and `incident3.json` are made up.
+- `incident2.json` is a made-up company affected by a real event: the DST Root CA X3 certificate expired on 30 September 2021 at 14:01:15 GMT, which broke connections from older software.
+
 ## Progress
 
 **For the elimination round (31 December, 4:30 PM)**
 
 - [ ] Incident 1 works from start to finish
-- [ ] Quotes and times are checked by code
+- [x] Quotes and times are checked by code
 - [ ] Tavily results appear and affect the answer
-- [ ] Proof Check shows facts, causes and next steps
-- [ ] Evidence Passport opens on click
+- [x] Proof Check shows facts, causes and next steps
+- [x] Evidence Passport opens on click
 - [x] Incident Log timeline
 - [ ] Incidents 2 and 3 work
 - [ ] Backup demo video

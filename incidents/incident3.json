@@ -1,0 +1,12 @@
+{
+  "title": "Not enough proof: the site is slow and logs are missing",
+  "alerts": [
+    "2026-12-31T21:20:00 ALERT Site slow: pages take 9 seconds to load"
+  ],
+  "logs": [
+    "2026-12-31T21:01:12 INFO user login ok",
+    "2026-12-31T21:02:47 INFO product page viewed",
+    "2026-12-31T21:31:05 INFO user login ok"
+  ],
+  "changes": []
+}

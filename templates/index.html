@@ -49,13 +49,38 @@
 
       <div id="loading" hidden>
         <h2>Checking the clues</h2>
+        <p>The AI suggests causes, then tries to prove them wrong. This can take a minute.</p>
         <div class="progress"></div>
       </div>
 
       <div id="report" hidden>
         <p id="example-note" class="note" hidden>This is an example written by hand, not an analysis of your clues.</p>
 
-        <section id="timeline-section">
+        <p id="verdict"></p>
+        <p id="saved" class="hint" hidden><span id="saved-text"></span> <button id="ask-again" type="button" class="link">Ask the AI again</button></p>
+
+        <div class="tabs" role="tablist" aria-label="Parts of the report">
+          <button type="button" role="tab" id="tab-diagnosis" aria-controls="diagnosis-section">Proof Check</button>
+          <button type="button" role="tab" id="tab-timeline" aria-controls="timeline-section">Incident Log</button>
+          <button type="button" role="tab" id="tab-web" aria-controls="web-section">Web Search</button>
+        </div>
+
+        <section id="diagnosis-section" role="tabpanel" aria-labelledby="tab-diagnosis">
+          <p id="ai-message"></p>
+          <div id="diagnosis">
+          <h2>1. What we know</h2>
+          <p class="hint">Exact lines from your clues.</p>
+          <ul id="facts"></ul>
+          <h2>2. What might have gone wrong</h2>
+          <p class="hint">Best supported first. Open the Evidence Passport to see the proof.</p>
+          <ul id="causes"></ul>
+          <h2>3. What to check next</h2>
+          <p class="hint">These checks only look. They don't change anything.</p>
+          <ol id="checks"></ol>
+          </div>
+        </section>
+
+        <section id="timeline-section" role="tabpanel" aria-labelledby="tab-timeline">
           <h2>What happened first</h2>
           <p id="timeline-hint" class="hint">Click an event to find it in your clues.</p>
           <label for="start">Trouble started at</label>
@@ -67,22 +92,12 @@
           </div>
         </section>
 
-        <section id="web-section">
+        <section id="web-section" role="tabpanel" aria-labelledby="tab-web">
           <h2>Similar problems on the web</h2>
           <p class="hint">These pages are about other people's systems. They can give you ideas, but they don't prove anything about yours.</p>
           <p id="web-query" class="hint"></p>
           <p id="web-message"></p>
           <ul id="links"></ul>
-        </section>
-
-        <section id="diagnosis-section">
-          <h2>What we know</h2>
-          <ul id="facts"></ul>
-          <h2>What might have gone wrong</h2>
-          <ul id="causes"></ul>
-          <h2>What to check next</h2>
-          <p class="hint">These checks only look. They don't change anything.</p>
-          <ol id="checks"></ol>
         </section>
       </div>
     </section>
