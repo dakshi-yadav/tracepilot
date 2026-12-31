@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -89,6 +90,7 @@ class LabelTests(unittest.TestCase):
 
 class AITests(unittest.TestCase):
     def setUp(self):
+        llm._last_good["model"] = ""
         settings = {"LLM_BASE_URL": "https://example.test/v1", "LLM_API_KEY": "test", "LLM_MODEL": "test"}
         for patcher in (patch.dict(os.environ, settings), patch("builtins.print")):
             patcher.start()
@@ -123,6 +125,19 @@ class AITests(unittest.TestCase):
         with patch.dict(os.environ, {"LLM_MODEL": "one, two, three"}):
             self.assertEqual(llm.suggest(CLUES, []), {"causes": []})
         self.assertEqual([call.kwargs["model"] for call in self.create.call_args_list], ["one", "two", "three"])
+
+    def test_a_slow_model_is_left_behind_and_the_good_one_goes_first_next_time(self):
+        def answer(**request):
+            if request["model"] == "slow":
+                time.sleep(0.5)
+            return self.reply('{"causes": []}')
+        self.create.side_effect = answer
+        with patch.dict(os.environ, {"LLM_MODEL": "slow,quick"}), patch("llm.TIMEOUT_SECONDS", 0.1):
+            started = time.monotonic()
+            llm.suggest(CLUES, [])
+            self.assertLess(time.monotonic() - started, 0.4)
+            llm.suggest(CLUES, [])
+        self.assertEqual([call.kwargs["model"] for call in self.create.call_args_list], ["slow", "quick", "quick"])
 
     def test_a_wrong_key_stops_at_once(self):
         self.create.side_effect = self.http_error(openai.AuthenticationError, 401)

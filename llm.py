@@ -7,12 +7,16 @@ Nothing returned from here is trusted. checker.py checks all of it.
 import json
 import os
 import re
+import threading
 
 import openai
 from openai import OpenAI
 
 TIMEOUT_SECONDS = 60
 SETTINGS = ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL")
+
+# The model that answered last. It is tried first next time.
+_last_good = {"model": ""}
 
 RULES = """You help an on-call engineer investigate an incident.
 Rules:
@@ -95,11 +99,36 @@ def read_json(text):
 def send(client, model, messages):
     """Send one request. If the model has no JSON mode, ask again without it."""
     request = {"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 8000}
+    # Ask OpenRouter's thinking models to think less, so they answer sooner.
+    faster = {"extra_body": {"reasoning": {"effort": "low"}}} if "openrouter.ai" in os.getenv("LLM_BASE_URL", "") else {}
     try:
-        reply = client.chat.completions.create(**request, response_format={"type": "json_object"})
+        reply = client.chat.completions.create(**request, **faster, response_format={"type": "json_object"})
     except openai.BadRequestError:
         reply = client.chat.completions.create(**request)
     return reply.choices[0].message.content if reply.choices else ""
+
+
+def run_with_limit(function, seconds):
+    """Run a function, but stop waiting for it after a number of seconds.
+
+    A slow service can keep a connection open for minutes, so the client's own timeout isn't enough.
+    """
+    outcome = {}
+
+    def work():
+        try:
+            outcome["value"] = function()
+        except Exception as error:
+            outcome["error"] = error
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    worker.join(seconds)
+    if "error" in outcome:
+        raise outcome["error"]
+    if "value" not in outcome:
+        raise TimeoutError
+    return outcome["value"]
 
 
 def ask_for_json(task, content, required):
@@ -113,13 +142,19 @@ def ask_for_json(task, content, required):
         raise AIError("The AI is off. Add LLM_BASE_URL, LLM_API_KEY and LLM_MODEL to .env, then restart the app.")
 
     models = [model.strip() for model in values[2].split(",") if model.strip()]
+    models.sort(key=lambda model: model != _last_good["model"])
     tries = models if len(models) > 1 else models * 2
     client = OpenAI(base_url=values[0], api_key=values[1], timeout=TIMEOUT_SECONDS, max_retries=0)
     messages = [{"role": "system", "content": f"{RULES}\n\n{task}"}, {"role": "user", "content": content}]
     problem = ""
     for model in tries:
         try:
-            data = read_json(send(client, model, messages))
+            print(f"Asking {model}...")
+            data = read_json(run_with_limit(lambda: send(client, model, messages), TIMEOUT_SECONDS))
+        except TimeoutError:
+            print(f"{model} took longer than {TIMEOUT_SECONDS} seconds.")
+            problem = "The AI took too long to answer. Try again."
+            continue
         except openai.OpenAIError as error:
             # Print only the error's name, because its text could contain private details.
             print(f"AI request to {model} failed:", type(error).__name__)
@@ -128,6 +163,7 @@ def ask_for_json(task, content, required):
                 break  # The key is wrong, so another model won't help.
             continue
         if data and isinstance(data.get(required), list):
+            _last_good["model"] = model
             return data
         print(f"The answer from {model} couldn't be read.")
         problem = "The AI's answer couldn't be read, so there is no diagnosis. Try again."
