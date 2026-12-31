@@ -143,6 +143,7 @@ tracepilot/
 ├── timeline.py           reads the times and puts events in order
 ├── secrets_filter.py     hides passwords, keys and emails
 ├── test_timeline.py      automatic tests for Module 2
+├── test_search.py        automatic tests for Module 3
 ├── requirements.txt
 ├── .env.example          settings template, safe to commit
 ├── .env                  your real API keys (never commit this)
@@ -254,11 +255,15 @@ Always store the full date. Otherwise 00:05 is sorted before 23:50.
       "next_check": "Count open database connections"
     }
   ],
-  "links": [{"title": "...", "url": "..."}]
+  "web": {
+    "query": "database connection pool full",
+    "links": [{"title": "...", "url": "...", "kind": "Reported issue", "snippet": "..."}],
+    "message": ""
+  }
 }
 ```
 
-Only Python sets `timeline`, `verified`, `label` and `label_reason`. So far, `/analyze` returns only `timeline`.
+Only Python sets `timeline`, `verified`, `label` and `label_reason`. So far, `/analyze` returns `timeline` and `web`. `web` holds the `query`, the `links` and a `message` if there are none.
 
 ## Test incidents
 
@@ -310,6 +315,14 @@ All data is made up.
 - **How it works:** Flask hides secrets, then `build_timeline()` reads each line's time, names its type and sorts everything. No AI is used. The engineer can choose a different starting event, and can click an event to find its line.
 - **Test:** run `python -m unittest`, then analyse the sample incident.
 - **Known limits:** each line must start with a full date and time. Times without a time zone are treated as UTC. The secret filter catches common shapes only, so it can miss some.
+
+### Module 3: Tavily web search
+
+- **Implemented:** searching the web for the event where the trouble started, naming the kind of each page, and clear messages when the search fails.
+- **Files:** `search.py`, `test_search.py`, `app.py`, `templates/index.html`, `static/app.js`, `static/style.css`
+- **How it works:** `make_query()` removes the log level and private values from the error. `search_web()` sends the rest to Tavily and keeps up to 5 links. Repeated searches are remembered while the app runs.
+- **Test:** run `python -m unittest` (no key needed). Then add `TAVILY_API_KEY` to `.env`, restart the app and analyse the sample.
+- **Known limits:** the kind of page is judged only by its address. Each new search uses 1 Tavily credit. Tavily receives the cleaned error text, so check that it holds nothing private.
 
 ## Progress
 

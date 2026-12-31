@@ -102,6 +102,12 @@ button { font: inherit; font-weight: 650; border-radius: 3px; cursor: pointer; }
 .event.start::after { content: "Trouble starts here"; position: absolute; left: -10px; right: 0; top: -30px; border-bottom: 2px solid var(--ruled-out); color: var(--ruled-out); font-weight: 650; }
 #untimed { margin-top: 6px; font: 13px/1.6 "Plex Mono", monospace; overflow-wrap: anywhere; }
 
+/* Web results: dashed, because they are ideas and not proof */
+#web-message { font-weight: 600; }
+#links a { color: var(--ink); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+#links p { color: var(--ink-soft); overflow-wrap: anywhere; }
+.kind { display: block; font-size: 14px; color: var(--possible); }
+
 /* Loading: a moving dashed line, because nothing is proven yet */
 .progress { height: 5px; margin-top: 16px; background: repeating-linear-gradient(90deg, var(--possible) 0 14px, transparent 14px 24px); animation: move 0.8s linear infinite; }
 @keyframes move { to { background-position: 24px 0; } }

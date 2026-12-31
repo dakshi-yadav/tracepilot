@@ -125,12 +125,32 @@ function drawTimeline(timeline) {
   byId("untimed-box").hidden = untimed.length === 0;
 }
 
+function drawLink(link) {
+  const item = makeElement("li", "possible");
+  const title = makeElement("a", "", link.title);
+  title.href = link.url;
+  title.target = "_blank";
+  title.rel = "noopener noreferrer";
+  item.append(title);
+  item.append(makeElement("span", "kind", `${link.kind} on ${new URL(link.url).hostname}`));
+  item.append(makeElement("p", "", link.snippet));
+  return item;
+}
+
+function drawWeb(web) {
+  byId("web-query").textContent = web.query ? `Searched for: ${web.query}` : "";
+  byId("web-message").textContent = web.message;
+  byId("links").replaceChildren(...web.links.map(drawLink));
+}
+
 // Draw only the parts that the report contains.
 function drawReport(report, isExample) {
   byId("example-note").hidden = !isExample;
   byId("timeline-section").hidden = !report.timeline;
+  byId("web-section").hidden = !report.web;
   byId("diagnosis-section").hidden = !report.causes;
   if (report.timeline) drawTimeline(report.timeline);
+  if (report.web) drawWeb(report.web);
   if (report.causes) drawDiagnosis(report);
   showState("report");
 }

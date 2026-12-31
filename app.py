@@ -7,6 +7,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
+from search import search_web
 from secrets_filter import hide_secrets
 from timeline import build_timeline
 
@@ -86,7 +87,11 @@ def analyze():
         return jsonify({"error": error}), 400
     # Hide secrets first, so nothing after this line ever sees them.
     clues = {field: hide_secrets(data.get(field, "")) for field in INPUT_FIELDS}
-    return jsonify({"timeline": build_timeline(clues, data.get("start_id"))})
+    timeline = build_timeline(clues, data.get("start_id"))
+
+    # Search the web for the event where the trouble started.
+    start = next((e for e in timeline["events"] if e["id"] == timeline["start_id"]), None)
+    return jsonify({"timeline": timeline, "web": search_web(start)})
 
 
 if __name__ == "__main__":
