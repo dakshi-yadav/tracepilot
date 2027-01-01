@@ -4,7 +4,7 @@
 
 *Know what happened. Understand what might have happened. Verify before acting.*
 
-Built for **Hack the New Year 2027** (by LGTM), Challenge 1: **Midnight Deploy** (On-Call and Incident Response).
+Built for **Hack the New Year 2027** (by LGTM), Challenge 1: **Midnight Deploy** (On-Call and Incident Response). Made by **The Outliers**.
 
 > **Status:** a working prototype, built during the hackathon (30 December 2026 to 1 January 2027). See [Progress](#progress) for what is finished and what is not.
 
@@ -435,14 +435,12 @@ Run with `python measure.py` on 1 January 2027, using free OpenRouter models. Ea
 - [ ] Live deployment link
 - [ ] Final presentation
 
-## Team
+## Team: The Outliers
 
-| Role | Owns | Name |
-| --- | --- | --- |
-| AI | `llm.py`, prompts | |
-| Backend | `app.py`, `checker.py`, merging on GitHub | |
-| Search and data | `search.py`, `incidents/` | |
-| Page and pitch | `index.html`, demo, documentation | |
+- Dakshi Yadav
+- Khushi Pandey
+- Archi Jain
+- Sakshi Mahipal
 
 ## Links
 
