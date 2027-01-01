@@ -1,6 +1,5 @@
 // TracePilot page logic: load samples, send the clues to Flask, show the report.
 
-// A short way to find an element by its id.
 const byId = (id) => document.getElementById(id);
 
 const FIELDS = ["alerts", "logs", "changes"];
@@ -127,7 +126,6 @@ function drawPassport(cause) {
 function drawCause(cause) {
   const ruledOut = cause.label.startsWith("Ruled out");
   const item = makeElement("li", ruledOut ? "ruled-out" : "possible");
-  // <details> opens and closes by itself, and works with the keyboard too.
   const details = makeElement("details");
   const summary = makeElement("summary");
   summary.append(makeElement("h3", "", cause.text));
@@ -218,7 +216,7 @@ function drawWeb(web) {
   byId("links").replaceChildren(...web.links.map(drawLink));
 }
 
-// The report has three tabs, and one is open at a time.
+// The report has four tabs, and one is open at a time.
 const TABS = ["diagnosis", "timeline", "web", "chatbot"];
 
 function openTab(name) {
@@ -381,7 +379,7 @@ async function analyse(startId = null, askAgain = false) {
 
 byId("sample").addEventListener("change", fillSample);
 byId("incident-form").addEventListener("submit", (event) => {
-  event.preventDefault(); // Stop the browser from reloading the page.
+  event.preventDefault();
   analyse();
 });
 byId("start").addEventListener("change", () => analyse(byId("start").value));

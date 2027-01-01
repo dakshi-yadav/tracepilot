@@ -6,7 +6,7 @@
 
 Built for **Hack the New Year 2027** (by LGTM), Challenge 1: **Midnight Deploy** (On-Call and Incident Response). Made by **The Outliers**.
 
-> **Status:** a working prototype, built during the hackathon (30 December 2026 to 1 January 2027). See [Progress](#progress) for what is finished and what is not.
+> **Status:** a working prototype, built during the hackathon (30 December 2026 to 1 January 2027). Nebius isn't connected yet, and the app isn't online yet. See [Real test results](#real-test-results) and [Known limits](#known-limits).
 
 ## The problem
 
@@ -412,28 +412,6 @@ Run with `python measure.py` on 1 January 2027, using free OpenRouter models. Ea
 
 - `incident1.json`, `incident3.json`, `incident4.json` and `incident5.json` are made up.
 - `incident2.json` is a made-up company affected by a real event: the DST Root CA X3 certificate expired on 30 September 2021 at 14:01:15 GMT, which broke connections from older software.
-
-## Progress
-
-**For the elimination round (31 December, 4:30 PM)**
-
-- [ ] Incident 1 works from start to finish
-- [x] Quotes and times are checked by code
-- [x] Tavily results appear in the report
-- [x] Proof Check shows facts, causes and next steps
-- [x] Evidence Passport opens on click
-- [x] Incident Log timeline
-- [x] Incidents 2 and 3 give a report
-- [x] Backup demo video
-
-**For the final submission (1 January, 12:30 PM)**
-
-- [ ] Nebius connected
-- [x] Chatbot vs TracePilot page
-- [x] Chatbot answers collected from real runs
-- [ ] Results table from testing 5 to 6 incidents
-- [ ] Live deployment link
-- [ ] Final presentation
 
 ## Team: The Outliers
 

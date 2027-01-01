@@ -104,7 +104,6 @@ def build_timeline(clues, start_id=None):
                 side = "before" if gap < 0 else "after"
                 event["note"] = f"{describe_gap(gap)} {side} the trouble started"
 
-    # Dates become text last, because JSON has no date type.
     for event in events:
         event["time"] = event["time"].strftime("%Y-%m-%dT%H:%M:%S")
 

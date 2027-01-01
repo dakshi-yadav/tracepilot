@@ -16,7 +16,6 @@ from search import search_web
 from secrets_filter import hide_secrets
 from timeline import build_timeline
 
-# Read the .env file, so the keys are available through os.getenv().
 load_dotenv()
 
 app = Flask(__name__)
@@ -49,7 +48,7 @@ def load_incidents():
     incidents = []
     for path in sorted(INCIDENTS_FOLDER.glob("*.json")):
         incident = json.loads(path.read_text(encoding="utf-8"))
-        incident["id"] = path.stem  # "incident1.json" becomes "incident1"
+        incident["id"] = path.stem
         incidents.append(incident)
     return incidents
 
@@ -178,5 +177,5 @@ def chatbot():
 
 
 if __name__ == "__main__":
-    # Debug mode reloads the app when you save a file. Use it only on your own computer.
+    # Debug mode is for local use only.
     app.run(debug=os.getenv("FLASK_DEBUG") == "1")

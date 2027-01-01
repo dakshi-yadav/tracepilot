@@ -211,7 +211,6 @@ def challenge(clues, causes):
 
 
 if __name__ == "__main__":
-    # Run "python llm.py" to check that your key and model work.
     from dotenv import load_dotenv
 
     load_dotenv()

@@ -1,4 +1,4 @@
-"""Tests for Module 2. Run them with: python -m unittest"""
+"""Tests for Module 2."""
 
 import json
 import unittest
