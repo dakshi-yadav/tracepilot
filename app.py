@@ -5,12 +5,13 @@ import json
 import os
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
-from checker import build_report, clean_causes
-from llm import AIError, challenge, suggest
+from checker import build_report, clean_causes, count_copied_lines
+from llm import CHATBOT_QUESTION, AIError, ask_chatbot, challenge, suggest
 from search import search_web
 from secrets_filter import hide_secrets
 from timeline import build_timeline
@@ -76,10 +77,22 @@ def read_saved_ideas():
         return {}
 
 
+def fingerprint(clues):
+    """Return a code for the clues. The same clues always give the same one."""
+    return hashlib.sha256(json.dumps(clues, sort_keys=True).encode()).hexdigest()
+
+
+def save_ideas(key, value):
+    """Save one AI answer with the time and the service it came from, next to the earlier ones."""
+    saved = read_saved_ideas()
+    service = urlparse(os.getenv("LLM_BASE_URL", "")).hostname or "not recorded"
+    saved[key] = {**value, "service": service, "saved_at": datetime.now().strftime("%d %b, %H:%M")}
+    SAVED_IDEAS.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+
+
 def get_ideas(clues, timeline, ask_again=False):
     """Search the web, then ask the AI to suggest causes and challenge them."""
-    # A fingerprint of the clues. The same clues always give the same one.
-    key = hashlib.sha256(json.dumps(clues, sort_keys=True).encode()).hexdigest()
+    key = fingerprint(clues)
     saved = read_saved_ideas()
     if key in saved and not ask_again:
         return saved[key]
@@ -94,8 +107,7 @@ def get_ideas(clues, timeline, ask_again=False):
     except AIError as error:
         # Show the reason instead of an unchallenged or made-up diagnosis.
         return {**ideas, "suggestion": None, "ai_message": str(error)}
-    saved[key] = {**ideas, "saved_at": datetime.now().strftime("%d %b, %H:%M")}
-    SAVED_IDEAS.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+    save_ideas(key, ideas)
     return ideas
 
 
@@ -134,6 +146,27 @@ def analyze():
         # The AI had its say. From here on, Python decides.
         report.update(build_report(ideas["suggestion"], ideas["objections"], timeline, ideas["web"]["links"]))
     return jsonify(report)
+
+
+@app.route("/chatbot", methods=["POST"])
+def chatbot():
+    """Ask a plain chatbot about the same clues, to compare its answer with TracePilot's."""
+    data = request.get_json(silent=True)
+    error = find_input_error(data)
+    if error:
+        return jsonify({"error": error}), 400
+    clues = {field: hide_secrets(data.get(field, "")) for field in INPUT_FIELDS}
+    key = "chatbot-" + fingerprint(clues)
+    answer = read_saved_ideas().get(key)
+    if answer is None or data.get("ask_again") is True:
+        try:
+            answer = {"text": ask_chatbot(clues), "saved_at": ""}
+        except AIError as problem:
+            return jsonify({"error": str(problem)}), 502
+        save_ideas(key, answer)
+    timeline = build_timeline(clues)
+    copied = count_copied_lines(answer["text"], timeline["events"] + timeline["untimed"])
+    return jsonify({**answer, "question": CHATBOT_QUESTION, "copied_lines": copied})
 
 
 if __name__ == "__main__":

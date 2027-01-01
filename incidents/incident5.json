@@ -1,0 +1,19 @@
+{
+  "title": "Past midnight: orders stop after a login expires",
+  "alerts": [
+    "2027-01-01T00:08:00 ALERT Orders failing: no order saved in the last 6 minutes"
+  ],
+  "logs": [
+    "2026-12-31T23:51:20 INFO order saved order=3301",
+    "2026-12-31T23:57:42 INFO order saved order=3302",
+    "2027-01-01T00:00:31 INFO user login ok",
+    "2027-01-01T00:01:05 ERROR order not saved: database login failed for orders_app, credentials expired at 2027-01-01 00:00:00",
+    "2027-01-01T00:02:48 INFO product page viewed",
+    "2027-01-01T00:04:10 ERROR order not saved: database login failed for orders_app, credentials expired at 2027-01-01 00:00:00",
+    "2027-01-01T00:06:37 INFO user login ok"
+  ],
+  "changes": [
+    "2026-12-02T10:00:00 Database login for orders_app set to expire after 30 days",
+    "2027-01-01T00:03:00 New Year sale banner switched on"
+  ]
+}

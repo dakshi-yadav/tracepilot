@@ -139,6 +139,15 @@ class AITests(unittest.TestCase):
             llm.suggest(CLUES, [])
         self.assertEqual([call.kwargs["model"] for call in self.create.call_args_list], ["slow", "quick", "quick"])
 
+    def test_the_chatbot_gets_the_clues_but_not_our_rules(self):
+        self.create.return_value = self.reply("<think>hmm</think> It was the release.")
+        self.assertEqual(llm.ask_chatbot(CLUES), "It was the release.")
+        request = self.create.call_args.kwargs
+        self.assertNotIn("response_format", request)
+        self.assertEqual(len(request["messages"]), 1)
+        self.assertIn(POOL, request["messages"][0]["content"])
+        self.assertNotIn("Never invent a quote", request["messages"][0]["content"])
+
     def test_a_wrong_key_stops_at_once(self):
         self.create.side_effect = self.http_error(openai.AuthenticationError, 401)
         with patch.dict(os.environ, {"LLM_MODEL": "one,two"}), self.assertRaises(llm.AIError):
@@ -156,6 +165,25 @@ class AITests(unittest.TestCase):
             with self.assertRaisesRegex(llm.AIError, words) as caught:
                 llm.suggest(CLUES, [])
             self.assertNotIn("private detail", str(caught.exception))
+
+
+class ChatbotTests(unittest.TestCase):
+    def test_the_answer_is_saved_secrets_are_hidden_and_failures_are_clear(self):
+        answer = "The release broke it. I saw: ERROR database connection pool full"
+        clues = {**CLUES, "logs": CLUES["logs"] + "\n2026-12-31T23:55:00 INFO password=hunter2hunter2"}
+        with tempfile.TemporaryDirectory() as folder, \
+                patch("app.SAVED_IDEAS", Path(folder) / "saved.json"), \
+                patch("app.ask_chatbot", return_value=answer) as ask:
+            client = app.app.test_client()
+            first = client.post("/chatbot", json=clues).get_json()
+            self.assertEqual((first["text"], first["copied_lines"], first["saved_at"]), (answer, 1, ""))
+            self.assertNotIn("hunter2", str(ask.call_args))
+            self.assertTrue(client.post("/chatbot", json=clues).get_json()["saved_at"])
+            self.assertEqual(ask.call_count, 1)
+            ask.side_effect = llm.AIError("busy")
+            failed = client.post("/chatbot", json={**clues, "ask_again": True})
+            self.assertEqual((failed.status_code, failed.get_json()), (502, {"error": "busy"}))
+            self.assertEqual(client.post("/chatbot", json={"logs": ""}).status_code, 400)
 
 
 class SavedReportTests(unittest.TestCase):

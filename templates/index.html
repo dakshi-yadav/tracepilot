@@ -63,6 +63,7 @@
           <button type="button" role="tab" id="tab-diagnosis" aria-controls="diagnosis-section">Proof Check</button>
           <button type="button" role="tab" id="tab-timeline" aria-controls="timeline-section">Incident Log</button>
           <button type="button" role="tab" id="tab-web" aria-controls="web-section">Web Search</button>
+          <button type="button" role="tab" id="tab-chatbot" aria-controls="chatbot-section">Chatbot vs TracePilot</button>
         </div>
 
         <section id="diagnosis-section" role="tabpanel" aria-labelledby="tab-diagnosis">
@@ -98,6 +99,34 @@
           <p id="web-query" class="hint"></p>
           <p id="web-message"></p>
           <ul id="links"></ul>
+        </section>
+
+        <section id="chatbot-section" role="tabpanel" aria-labelledby="tab-chatbot">
+          <h2>Same clues, two answers</h2>
+          <p class="hint">Both use the same AI service. The chatbot gets one plain question. TracePilot also checks the answer with code.</p>
+          <button id="ask-chatbot" type="button" class="quiet">Ask the chatbot</button>
+          <p id="chatbot-message" role="status"></p>
+          <div id="chatbot-progress" class="progress" hidden></div>
+          <div id="comparison" hidden>
+            <div class="versus">
+              <section>
+                <h3>Chatbot</h3>
+                <p id="chatbot-answer"></p>
+              </section>
+              <section>
+                <h3>TracePilot</h3>
+                <p id="our-verdict"></p>
+                <ul id="our-causes"></ul>
+              </section>
+            </div>
+            <table>
+              <thead><tr><th scope="col">What you get</th><th scope="col">Chatbot</th><th scope="col">TracePilot</th></tr></thead>
+              <tbody id="comparison-rows"></tbody>
+            </table>
+            <p class="hint">The chatbot can be right too. The difference is that nobody has checked its answer yet.</p>
+            <p class="hint">We asked the chatbot: <q id="chatbot-question"></q> Then we added the same alerts, logs and changes.</p>
+            <p class="hint"><span id="chatbot-saved"></span> <button id="chatbot-again" type="button" class="link">Ask the chatbot again</button></p>
+          </div>
         </section>
       </div>
     </section>

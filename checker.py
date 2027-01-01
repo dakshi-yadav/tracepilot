@@ -86,6 +86,13 @@ def count_clues(evidence, lines):
     return len(clues), sorted(sources), types
 
 
+def count_copied_lines(answer, lines):
+    """Count the engineer's lines that a chatbot's answer repeats word for word. The time may be left out."""
+    answer = as_text(answer)
+    texts = {as_text(line["text"]) for line in lines}
+    return sum(len(text) >= SHORTEST_QUOTE and text in answer for text in texts)
+
+
 # ---------- Choosing the label ----------
 
 def choose_label(blamed, start, evidence_for, evidence_against, lines):

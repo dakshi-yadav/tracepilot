@@ -131,6 +131,20 @@ details[open] > summary::after { content: "Close Evidence Passport"; }
 #links p { color: var(--ink-soft); overflow-wrap: anywhere; }
 .kind { display: block; font-size: 14px; color: var(--possible); }
 
+/* Chatbot vs TracePilot: plain boxes, because neither side's cause is proven */
+#chatbot-message { margin-top: 12px; font-weight: 600; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px; }
+.versus section { padding: 12px 16px; border: 1px solid var(--line); border-radius: 3px; }
+.versus h3 { margin-bottom: 6px; font-size: 18px; }
+#chatbot-answer { white-space: pre-line; overflow-wrap: anywhere; }
+#our-verdict { margin-bottom: 10px; font-weight: 650; }
+#our-causes li { margin-bottom: 10px; }
+#our-causes strong { display: block; font-weight: 650; color: var(--possible); }
+#comparison table { width: 100%; margin-bottom: 16px; border-collapse: collapse; text-align: left; }
+#comparison th, #comparison td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+#comparison tbody th { font-weight: 400; }
+#comparison tbody td { font-weight: 600; }
+
 /* Loading: a moving dashed line, because nothing is proven yet */
 .progress { height: 5px; margin-top: 16px; background: repeating-linear-gradient(90deg, var(--possible) 0 14px, transparent 14px 24px); animation: move 0.8s linear infinite; }
 @keyframes move { to { background-position: 24px 0; } }
@@ -138,7 +152,7 @@ details[open] > summary::after { content: "Close Evidence Passport"; }
 
 /* Phones and narrow windows: one column */
 @media (max-width: 860px) {
-  .desk { grid-template-columns: 1fr; }
+  .desk, .versus { grid-template-columns: 1fr; }
   .topbar, .clues, .report { padding-left: 20px; padding-right: 20px; }
   .report { border-left: 0; border-top: 1px solid var(--line); }
 }

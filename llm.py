@@ -61,6 +61,10 @@ Reply in this shape:
 }"""
 
 
+# The plain question for Chatbot vs TracePilot. The page shows it, so anyone can judge if it's fair.
+CHATBOT_QUESTION = "Our system has an incident. What caused it, and what should we do? Reply in plain text, in 150 words or fewer."
+
+
 class AIError(Exception):
     """A problem with the AI, with a message that is safe to show the engineer."""
 
@@ -96,13 +100,15 @@ def read_json(text):
     return data if isinstance(data, dict) else None
 
 
-def send(client, model, messages):
+def send(client, model, messages, json_mode=True):
     """Send one request. If the model has no JSON mode, ask again without it."""
     request = {"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 8000}
     # Ask OpenRouter's thinking models to think less, so they answer sooner.
     faster = {"extra_body": {"reasoning": {"effort": "low"}}} if "openrouter.ai" in os.getenv("LLM_BASE_URL", "") else {}
+    if json_mode:
+        faster["response_format"] = {"type": "json_object"}
     try:
-        reply = client.chat.completions.create(**request, **faster, response_format={"type": "json_object"})
+        reply = client.chat.completions.create(**request, **faster)
     except openai.BadRequestError:
         reply = client.chat.completions.create(**request)
     return reply.choices[0].message.content if reply.choices else ""
@@ -131,9 +137,10 @@ def run_with_limit(function, seconds):
     return outcome["value"]
 
 
-def ask_for_json(task, content, required):
-    """Ask for JSON that holds the required list.
+def ask_models(messages, read, json_mode=True):
+    """Ask the AI, and return the first answer that read() accepts.
 
+    read() turns the reply into something useful, or returns None if it can't.
     LLM_MODEL can hold several models with commas between them. Each one is tried in turn.
     A single model is tried twice.
     """
@@ -145,12 +152,11 @@ def ask_for_json(task, content, required):
     models.sort(key=lambda model: model != _last_good["model"])
     tries = models if len(models) > 1 else models * 2
     client = OpenAI(base_url=values[0], api_key=values[1], timeout=TIMEOUT_SECONDS, max_retries=0)
-    messages = [{"role": "system", "content": f"{RULES}\n\n{task}"}, {"role": "user", "content": content}]
     problem = ""
     for model in tries:
         try:
             print(f"Asking {model}...")
-            data = read_json(run_with_limit(lambda: send(client, model, messages), TIMEOUT_SECONDS))
+            answer = read(run_with_limit(lambda: send(client, model, messages, json_mode), TIMEOUT_SECONDS))
         except TimeoutError:
             print(f"{model} took longer than {TIMEOUT_SECONDS} seconds.")
             problem = "The AI took too long to answer. Try again."
@@ -162,12 +168,29 @@ def ask_for_json(task, content, required):
             if isinstance(error, openai.AuthenticationError):
                 break  # The key is wrong, so another model won't help.
             continue
-        if data and isinstance(data.get(required), list):
+        if answer is not None:
             _last_good["model"] = model
-            return data
+            return answer
         print(f"The answer from {model} couldn't be read.")
-        problem = "The AI's answer couldn't be read, so there is no diagnosis. Try again."
+        problem = "The AI's answer couldn't be read, so there is nothing to show. Try again."
     raise AIError(problem)
+
+
+def ask_for_json(task, content, required):
+    """Ask for JSON that holds the required list."""
+    def read(text):
+        data = read_json(text)
+        return data if data and isinstance(data.get(required), list) else None
+
+    return ask_models([{"role": "system", "content": f"{RULES}\n\n{task}"}, {"role": "user", "content": content}], read)
+
+
+def ask_chatbot(clues):
+    """Ask the same AI one plain question, like a normal chatbot. None of TracePilot's rules are sent."""
+    def read(text):
+        return re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL).strip() or None
+
+    return ask_models([{"role": "user", "content": f"{CHATBOT_QUESTION}\n\n{describe_clues(clues)}"}], read, json_mode=False)
 
 
 def describe_clues(clues):

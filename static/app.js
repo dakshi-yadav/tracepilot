@@ -202,7 +202,7 @@ function drawWeb(web) {
 }
 
 // The report has three tabs, and one is open at a time.
-const TABS = ["diagnosis", "timeline", "web"];
+const TABS = ["diagnosis", "timeline", "web", "chatbot"];
 
 function openTab(name) {
   for (const tab of TABS) {
@@ -217,6 +217,7 @@ function drawReport(report, isExample, keepTab = false) {
   // Show a tab only if the report has that part.
   byId("tab-timeline").hidden = !report.timeline;
   byId("tab-web").hidden = !report.web;
+  byId("tab-chatbot").hidden = isExample || !report.causes;
   if (isExample || !keepTab) openTab("diagnosis");
   byId("diagnosis").hidden = !report.causes;
   byId("ai-message").hidden = !report.ai_message;
@@ -228,6 +229,76 @@ function drawReport(report, isExample, keepTab = false) {
   if (report.web) drawWeb(report.web);
   if (report.causes) drawDiagnosis(report);
   showState("report");
+}
+
+// ---------- Chatbot vs TracePilot ----------
+
+let shown = null; // The report and the exact clues behind it, so both answers use the same clues.
+
+function resetComparison() {
+  byId("comparison").hidden = true;
+  byId("chatbot-progress").hidden = true;
+  byId("chatbot-message").textContent = "";
+  byId("ask-chatbot").hidden = false;
+}
+
+// Count the different lines that TracePilot quotes and Python found in the clues.
+function countVerified(report) {
+  const quotes = [...report.facts, ...report.causes.flatMap((cause) => [...cause.evidence_for, ...cause.evidence_against])];
+  return new Set(quotes.filter((item) => item.verified).map((item) => item.quote)).size;
+}
+
+function drawComparison(chatbot, report) {
+  // Remove the ** and # marks that chatbots use for bold text and headings.
+  byId("chatbot-answer").textContent = chatbot.text.replace(/\*\*|^#+ /gm, "");
+  byId("chatbot-question").textContent = chatbot.question;
+  byId("chatbot-saved").textContent = chatbot.saved_at ? `The chatbot's answer was saved on ${chatbot.saved_at}.` : "";
+  byId("our-verdict").textContent = report.verdict;
+  byId("our-causes").replaceChildren(...report.causes.map((cause) => {
+    const item = makeElement("li", "", cause.text);
+    item.append(makeElement("strong", "", cause.label));
+    return item;
+  }));
+  const rows = [
+    ["Exact lines from your clues", chatbot.copied_lines, `${countVerified(report)}, each checked by code`],
+    ["Label set by fixed rules", "No", "Yes, for every cause"],
+    ["Times compared by code", "No", "Yes"],
+  ];
+  byId("comparison-rows").replaceChildren(...rows.map(([name, ...values]) => {
+    const row = makeElement("tr");
+    const head = makeElement("th", "", name);
+    head.scope = "row";
+    row.append(head, ...values.map((value) => makeElement("td", "", String(value))));
+    return row;
+  }));
+  byId("comparison").hidden = false;
+}
+
+async function askChatbot(askAgain = false) {
+  const asked = shown;
+  resetComparison();
+  byId("ask-chatbot").hidden = true;
+  byId("chatbot-progress").hidden = false;
+  byId("chatbot-message").textContent = "Asking the chatbot. This can take a minute.";
+  let message = "";
+  let answer = null;
+  try {
+    const response = await fetch("/chatbot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...asked.clues, ask_again: askAgain }),
+    });
+    answer = await response.json();
+    if (!response.ok) [message, answer] = [answer.error, null];
+  } catch {
+    message = "The server didn't answer properly. Check that python app.py is running, then try again.";
+    answer = null;
+  }
+  if (asked !== shown) return; // A newer report is on the page now.
+  byId("chatbot-progress").hidden = true;
+  byId("chatbot-message").textContent = message;
+  if (answer) drawComparison(answer, asked.report);
+  else byId("ask-chatbot").hidden = false;
 }
 
 function drawDiagnosis(report) {
@@ -262,6 +333,8 @@ async function analyse(startId = null, askAgain = false) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
+    shown = { report: result, clues };
+    resetComparison();
     drawReport(result, false, Boolean(startId) && !askAgain);
   } catch (error) {
     // A TypeError or SyntaxError means we never got a proper answer from Flask.
@@ -283,6 +356,8 @@ byId("incident-form").addEventListener("submit", (event) => {
 });
 byId("start").addEventListener("change", () => analyse(byId("start").value));
 for (const tab of TABS) byId(`tab-${tab}`).addEventListener("click", () => openTab(tab));
+byId("ask-chatbot").addEventListener("click", () => askChatbot());
+byId("chatbot-again").addEventListener("click", () => askChatbot(true));
 byId("ask-again").addEventListener("click", () => analyse(byId("start").value, true));
 byId("show-example").addEventListener("click", showExample);
 loadSamples();

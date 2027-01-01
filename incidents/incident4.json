@@ -1,0 +1,20 @@
+{
+  "title": "Guilty release: search breaks after new code",
+  "alerts": [
+    "2026-12-31T21:20:00 ALERT Search failing: 8 of the last 10 searches returned an error"
+  ],
+  "logs": [
+    "2026-12-31T21:02:10 INFO search completed results=12",
+    "2026-12-31T21:06:44 INFO user login ok",
+    "2026-12-31T21:11:03 INFO search completed results=7",
+    "2026-12-31T21:14:28 INFO search-service started version=3.2.0",
+    "2026-12-31T21:15:06 ERROR search failed: unknown column 'price_band' in table products",
+    "2026-12-31T21:16:39 INFO cart updated",
+    "2026-12-31T21:17:52 ERROR search failed: unknown column 'price_band' in table products",
+    "2026-12-31T21:19:15 INFO payment completed order=2210"
+  ],
+  "changes": [
+    "2026-12-31T16:40:00 Homepage banner updated",
+    "2026-12-31T21:14:00 Deployed search-service v3.2.0: filter products by price_band"
+  ]
+}

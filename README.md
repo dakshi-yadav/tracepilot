@@ -25,7 +25,7 @@ The engineer pastes in the alerts, logs and recent changes. TracePilot shows wha
 | **Incident Log** | Puts logs, changes and alerts on one timeline, so you can see what happened first |
 | **Proof Check** | The main report: confirmed facts, possible causes and safe next steps |
 | **Evidence Passport** | Opens when you click a cause. Shows what supports it, what goes against it and what is missing |
-| **Chatbot vs TracePilot** | Gives the same incident to a plain AI prompt and to TracePilot, and shows both answers (planned for the final) |
+| **Chatbot vs TracePilot** | Gives the same incident to a plain AI prompt and to TracePilot, and shows both answers |
 
 ## Example
 
@@ -134,7 +134,9 @@ tracepilot/
 ├── incidents/            made-up test incidents
 │   ├── incident1.json
 │   ├── incident2.json
-│   └── incident3.json
+│   ├── incident3.json
+│   ├── incident4.json
+│   └── incident5.json
 ├── templates/
 │   └── index.html        the web page
 ├── static/
@@ -148,6 +150,8 @@ tracepilot/
 ├── checker.py            checks quotes and times, sets labels
 ├── timeline.py           reads the times and puts events in order
 ├── secrets_filter.py     hides passwords, keys and emails
+├── measure.py            runs every sample and writes RESULTS.md
+├── test_measure.py       automatic tests for Module 8
 ├── test_timeline.py      automatic tests for Module 2
 ├── test_search.py        automatic tests for Module 3
 ├── test_diagnosis.py     automatic tests for the AI, Proof Check and saved reports
@@ -282,6 +286,8 @@ All data is made up.
 | **1. Wrong suspect** | New code is blamed, but the errors started earlier | Rule it out as the starting cause |
 | **2. Outside problem** | A provider outage or known bug | Use a real, public bug, find it through Tavily and move that cause up |
 | **3. Not enough proof** | Important logs are missing | Say it cannot tell yet, and list what is missing |
+| **4. Guilty release** | New code uses a database column that isn't there | Blame the release, because this time it is the cause |
+| **5. Past midnight** | A database login expires at 00:00 | Put the events in the right order across two dates, and find the expired login |
 
 ## Safety
 
@@ -355,7 +361,23 @@ All data is made up.
 - **Files:** `static/app.js`, `static/style.css`, `templates/index.html`
 - **How it works:** a quote found in the clues gets a ✓ with its source and line, and clicking it highlights the line. A quote that isn't in the clues is crossed out and doesn't count.
 - **Test:** analyse a sample, then click **Open Evidence Passport** under a cause.
-- **Report layout:** the report has three tabs, **Proof Check**, **Incident Log** and **Web Search**. The Evidence Passport is inside Proof Check.
+- **Report layout:** the first three tabs are **Proof Check**, **Incident Log** and **Web Search**. The Evidence Passport is inside Proof Check.
+
+### Module 7: Chatbot vs TracePilot
+
+- **Implemented:** a fourth tab that asks the same AI service one plain question about the same clues, then shows both answers side by side.
+- **Files:** `llm.py`, `checker.py`, `app.py`, `test_diagnosis.py`, `templates/index.html`, `static/app.js`, `static/style.css`
+- **How it works:** the page sends the clues to `/chatbot`. Secrets are hidden first. The chatbot gets none of TracePilot's rules, and the page shows the exact question. Python counts how many of the engineer's lines the chatbot repeats word for word. The answer is saved, like the reports.
+- **Test:** analyse a sample, open **Chatbot vs TracePilot** and click **Ask the chatbot**.
+- **Known limits:** the chatbot can be right. The tab shows whether an answer was checked, not which one is correct. If `LLM_MODEL` lists several models, the two answers may come from different ones.
+
+### Module 8: test results
+
+- **Implemented:** `measure.py` runs all five samples and writes the real answers to `RESULTS.md`, including wrong and unfinished ones. Two samples were added: a release that is truly guilty, and a login that expires at midnight.
+- **Files:** `measure.py`, `test_measure.py`, `app.py`, `incidents/incident4.json`, `incidents/incident5.json`
+- **How it works:** the expected answers were written before the runs. The AI never sees them. Python compares the top cause with a few expected words, and counts how many of the AI's quotes are real.
+- **Test:** run `python measure.py`. If the AI is busy, run it again, and it only asks for what is missing. Use `--fresh` to ask for everything again.
+- **Known limits:** five made-up incidents are a small test. The word match is simple, so a person must read the answers.
 
 ### Saved reports
 
@@ -364,7 +386,7 @@ All data is made up.
 
 ### Sample incidents
 
-- `incident1.json` and `incident3.json` are made up.
+- `incident1.json`, `incident3.json`, `incident4.json` and `incident5.json` are made up.
 - `incident2.json` is a made-up company affected by a real event: the DST Root CA X3 certificate expired on 30 September 2021 at 14:01:15 GMT, which broke connections from older software.
 
 ## Progress
@@ -383,7 +405,8 @@ All data is made up.
 **For the final submission (1 January, 12:30 PM)**
 
 - [ ] Nebius connected
-- [ ] Chatbot vs TracePilot page, using saved results from real runs
+- [x] Chatbot vs TracePilot page
+- [ ] Chatbot vs TracePilot checked with real runs
 - [ ] Results table from testing 5 to 6 incidents
 - [ ] Live deployment link
 - [ ] Final presentation
