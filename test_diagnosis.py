@@ -208,6 +208,16 @@ class SavedReportTests(unittest.TestCase):
             self.assertNotIn("causes", failed)
             self.assertTrue(client.post("/analyze", json=CLUES).get_json()["saved_at"])
 
+    def test_a_damaged_or_locked_save_file_does_not_stop_a_report(self):
+        with tempfile.TemporaryDirectory() as folder, patch("builtins.print"), patch("app.SAVED_IDEAS", Path(folder) / "saved.json"):
+            for damaged in ('{"half": ', "[]"):
+                app.SAVED_IDEAS.write_text(damaged, encoding="utf-8")
+                self.assertEqual(app.read_saved_ideas(), {})
+            app.save_ideas("one", {"text": "kept"})
+            with patch("pathlib.Path.replace", side_effect=PermissionError):
+                app.save_ideas("two", {"text": "not saved"})
+            self.assertEqual(list(app.read_saved_ideas()), ["one"])
+
     def test_every_sample_can_be_read(self):
         for incident in app.load_incidents():
             clues = {name: "\n".join(incident[name]) for name in ("alerts", "logs", "changes")}

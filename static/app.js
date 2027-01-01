@@ -13,6 +13,8 @@ function showState(name) {
   for (const state of ["empty", "loading", "report"]) {
     byId(state).hidden = state !== name;
   }
+  // On a phone, the clues fold away while the report is open.
+  document.body.classList.toggle("clues-folded", name !== "empty");
 }
 
 function showError(message) {
@@ -96,6 +98,18 @@ function drawPart(title, items, emptyText) {
   return part;
 }
 
+// A label is always a symbol, words and a colour, so nobody has to rely on colour alone.
+const SYMBOLS = { Strongly: "✓", Partially: "", Weakly: "○", Unknown: "?", Ruled: "✕" };
+
+function fillTag(tag, label) {
+  const kind = label.split(" ")[0];
+  const symbol = makeElement("span", "", SYMBOLS[kind] || "");
+  symbol.setAttribute("aria-hidden", "true");
+  tag.className = `tag ${kind.toLowerCase()}`;
+  tag.replaceChildren(symbol, label);
+  return tag;
+}
+
 function drawPassport(cause) {
   const text = (words) => makeElement("p", "", words);
   const passport = makeElement("div", "passport");
@@ -117,7 +131,7 @@ function drawCause(cause) {
   const details = makeElement("details");
   const summary = makeElement("summary");
   summary.append(makeElement("h3", "", cause.text));
-  summary.append(makeElement("strong", "", cause.label));
+  summary.append(fillTag(makeElement("strong"), cause.label));
   summary.append(makeElement("p", "", cause.label_reason));
   details.append(summary, drawPassport(cause));
   item.append(details);
@@ -126,12 +140,15 @@ function drawCause(cause) {
 
 // Select one line in an input box and scroll to it.
 function findInClues(event) {
+  document.body.classList.remove("clues-folded");
   const box = byId(event.source);
   const lines = box.value.split("\n");
   const from = lines.slice(0, event.line - 1).join("\n").length + (event.line > 1 ? 1 : 0);
   box.focus();
   box.setSelectionRange(from, from + (lines[event.line - 1] || "").length);
+  box.scrollIntoView({ block: "nearest" });
   box.scrollTop = (event.line - 3) * parseFloat(getComputedStyle(box).lineHeight);
+  box.scrollLeft = 0;
 }
 
 function drawEvent(event, startId) {
@@ -211,6 +228,18 @@ function openTab(name) {
   }
 }
 
+// The card at the top: the answer, how well it is supported, and the first thing to check.
+function drawAnswer(report) {
+  const causes = report.causes || [];
+  const found = causes.length > 0 && /^(Strongly|Partially)/.test(causes[0].label);
+  const check = causes.map((cause) => cause.next_check).find((text) => text && !text.startsWith("The AI suggested a step"));
+  byId("answer").classList.toggle("found", found);
+  byId("answer-label").hidden = !found;
+  if (found) fillTag(byId("answer-label"), causes[0].label);
+  byId("answer-check").hidden = !check;
+  byId("answer-check").textContent = check ? `Look here next: ${check}` : "";
+}
+
 // Draw only the parts that the report contains.
 function drawReport(report, isExample, keepTab = false) {
   byId("example-note").hidden = !isExample;
@@ -223,6 +252,7 @@ function drawReport(report, isExample, keepTab = false) {
   byId("ai-message").hidden = !report.ai_message;
   byId("ai-message").textContent = report.ai_message || "";
   byId("verdict").textContent = report.verdict || "There is no diagnosis this time";
+  drawAnswer(report);
   byId("saved").hidden = !report.saved_at;
   byId("saved-text").textContent = `The AI's ideas were saved on ${report.saved_at}.`;
   if (report.timeline) drawTimeline(report.timeline);
@@ -256,7 +286,7 @@ function drawComparison(chatbot, report) {
   byId("our-verdict").textContent = report.verdict;
   byId("our-causes").replaceChildren(...report.causes.map((cause) => {
     const item = makeElement("li", "", cause.text);
-    item.append(makeElement("strong", "", cause.label));
+    item.append(fillTag(makeElement("strong"), cause.label));
     return item;
   }));
   const rows = [
@@ -355,7 +385,15 @@ byId("incident-form").addEventListener("submit", (event) => {
   analyse();
 });
 byId("start").addEventListener("change", () => analyse(byId("start").value));
-for (const tab of TABS) byId(`tab-${tab}`).addEventListener("click", () => openTab(tab));
+for (const tab of TABS) byId(`tab-${tab}`).addEventListener("click", () => {
+  openTab(tab);
+  // On a phone the tabs are at the bottom, so start reading the new tab from its top.
+  if (matchMedia("(max-width: 860px)").matches) byId(`${tab}-section`).scrollIntoView();
+});
+byId("show-clues").addEventListener("click", () => {
+  document.body.classList.remove("clues-folded");
+  scrollTo(0, 0);
+});
 byId("ask-chatbot").addEventListener("click", () => askChatbot());
 byId("chatbot-again").addEventListener("click", () => askChatbot(true));
 byId("ask-again").addEventListener("click", () => analyse(byId("start").value, true));

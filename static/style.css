@@ -5,21 +5,25 @@
 @font-face { font-family: "Plex Mono"; src: url("fonts/plex-mono.woff2") format("woff2"); font-display: swap; }
 
 :root {
-  --fog: #e6ecee;       /* page background */
-  --sheet: #fbfcfc;     /* report and input boxes */
-  --ink: #17303b;       /* text and top bar */
-  --ink-soft: #4b626c;  /* quieter text */
-  --line: #b4c2c8;
-  --proven: #0d6b58;
-  --possible: #8f5600;
-  --ruled-out: #a12f3b;
-  --change: #2b5797;
+  color-scheme: dark;
+  --fog: #232a2d;       /* cards and hover */
+  --sheet: #14181a;     /* page */
+  --field: #0d1011;     /* input boxes */
+  --ink: #f2f5f3;       /* text */
+  --ink-soft: #b3bfc1;  /* quieter text */
+  --line: #465155;
+  --lime: #dcf64a;      /* the main action and the answer */
+  --on-lime: #1c2200;
+  --proven: #6fdcb4;
+  --possible: #ffc659;
+  --ruled-out: #ffa3aa;
+  --change: #9cc8ff;
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-body { margin: 0; background: var(--fog); color: var(--ink); font: 400 16px/1.5 "Archivo", system-ui, sans-serif; }
+body { margin: 0; background: var(--sheet); color: var(--ink); font: 400 16px/1.5 "Archivo", system-ui, sans-serif; }
 h1, h2, h3, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; }
 ul { list-style: none; }
@@ -27,39 +31,54 @@ h2 { font-size: 22px; font-weight: 650; line-height: 1.25; }
 :focus-visible { outline: 3px solid var(--possible); outline-offset: 2px; }
 
 /* Top bar */
-.topbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 32px; background: var(--ink); color: var(--sheet); }
+.topbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 32px; border-bottom: 1px solid var(--line); }
+.topbar p { color: var(--ink-soft); }
 .topbar h1 { font-size: 24px; font-weight: 750; }
 
 /* Two columns: clues on the left, report on the right */
-.desk { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; min-height: calc(100vh - 60px); }
+.desk { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: calc(100vh - 60px); }
 
 /* Clues */
-.clues { padding: 24px 32px; }
+.clues { padding: 24px 24px 32px 32px; }
 .clues label { display: block; margin: 14px 0 4px; font-weight: 600; }
-.clues select, .clues textarea { width: 100%; border: 1px solid var(--ink-soft); border-radius: 3px; background: var(--sheet); color: var(--ink); padding: 8px 10px; }
+.clues select, .clues textarea { width: 100%; border: 1px solid var(--ink-soft); border-radius: 8px; background: var(--field); color: var(--ink); padding: 8px 10px; }
+.clues textarea::selection { background: var(--lime); color: var(--on-lime); }
 .clues select { font: inherit; }
 .clues textarea { font: 13px/1.6 "Plex Mono", monospace; resize: vertical; }
 .clues textarea::placeholder { color: var(--ink-soft); opacity: 1; }
 
-button { font: inherit; font-weight: 650; border-radius: 3px; cursor: pointer; }
-#analyse { width: 100%; margin-top: 16px; padding: 12px; border: 0; background: var(--ink); color: var(--sheet); }
-#analyse:hover { background: #0c1f28; }
+button { font: inherit; font-weight: 650; border-radius: 8px; cursor: pointer; }
+#analyse { width: 100%; margin-top: 16px; padding: 12px; border: 0; background: var(--lime); color: var(--on-lime); }
+#analyse:hover { background: #ecff7a; }
 #analyse:disabled { background: var(--ink-soft); cursor: progress; }
 .quiet { padding: 8px 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); }
 .quiet:hover { background: var(--fog); }
 .form-error { margin-top: 12px; color: var(--ruled-out); font-weight: 600; }
 
 /* Report */
-.report { padding: 24px 40px 48px; background: var(--sheet); border-left: 1px solid var(--line); }
-.report > div { max-width: 720px; }
+.report { min-width: 0; overflow-wrap: anywhere; padding: 24px 40px 48px; background: var(--sheet); border-left: 1px solid var(--line); }
+.report > div { max-width: 860px; }
 .report p { max-width: 62ch; }
 #report h2 { margin: 32px 0 4px; }
 #report .hint { margin-bottom: 12px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 20px 0 24px; border-bottom: 1px solid var(--line); }
 .tabs button { padding: 8px 0; border: 0; border-bottom: 4px solid transparent; border-radius: 0; margin-bottom: -1px; background: transparent; color: var(--ink-soft); font-size: 17px; }
 .tabs button:hover { color: var(--ink); }
-.tabs button[aria-selected="true"] { border-bottom-color: var(--ink); color: var(--ink); }
-#verdict { font-size: 26px; font-weight: 650; line-height: 1.3; text-wrap: balance; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--lime); color: var(--ink); }
+/* The answer card. Lime only when there is a supported answer. */
+.answer { padding: 20px 24px; margin-bottom: 12px; border-radius: 12px; background: var(--fog); }
+.answer.found { background: var(--lime); color: var(--on-lime); }
+.answer .tag { background: var(--on-lime); color: var(--lime); }
+#verdict { max-width: 40ch; font-size: 26px; font-weight: 650; line-height: 1.25; text-wrap: balance; }
+#answer-check { margin-top: 10px; }
+#show-clues { display: none; margin-bottom: 16px; }
+
+/* Labels: a symbol, words and a colour */
+.tag { display: inline-flex; gap: 6px; margin: 8px 0 4px; padding: 3px 10px; border-radius: 6px; background: var(--line); color: var(--ink); font-size: 15px; font-weight: 650; }
+.tag.strongly { background: var(--lime); color: var(--on-lime); }
+.tag.partially { background: var(--possible); color: #2c1d00; }
+.tag.partially span { align-self: center; width: 13px; height: 13px; border: 2px solid; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.tag.ruled { background: #5a2329; color: #ffd6d9; }
 #ai-message { padding: 10px 14px; background: var(--fog); font-weight: 600; }
 #empty p { margin: 8px 0 16px; }
 .key { margin-bottom: 20px; }
@@ -89,13 +108,15 @@ details[open] > summary::after { content: "Close Evidence Passport"; }
 .passport { margin-top: 12px; padding: 4px 20px 16px; border: 1px solid var(--line); border-radius: 3px; }
 .passport section { margin-top: 14px !important; }
 .passport h4 { margin: 0 0 2px; font-size: 16px; font-weight: 650; }
+.passport a { color: var(--ink); }
 .passport .quote { margin-left: -6px; }
 .link { padding: 0; border: 0; background: transparent; color: var(--ink); text-decoration: underline; }
 .source { font-size: 14px; color: var(--proven); }
 #causes h3 { font-size: 18px; font-weight: 600; line-height: 1.35; }
-#causes strong { font-weight: 650; }
-.possible strong { color: var(--possible); }
-.ruled-out strong { color: var(--ruled-out); }
+/* Each cause is its own card */
+#causes > li { margin-bottom: 14px; padding: 16px 18px; background: var(--fog); border-radius: 4px; }
+#causes .passport { background: var(--sheet); }
+#causes button.quote:hover { background: var(--fog); }
 .ruled-out h3 { text-decoration: line-through 2px var(--ruled-out); }
 #checks { padding-left: 22px; }
 #checks li { margin-bottom: 6px; padding-left: 4px; }
@@ -103,7 +124,7 @@ details[open] > summary::after { content: "Close Evidence Passport"; }
 /* Timeline */
 #report section > h2:first-child, #diagnosis > h2:first-child { margin-top: 0; }
 #timeline-section label { display: block; font-weight: 600; }
-#start { width: 100%; margin: 4px 0 16px; padding: 8px 10px; border: 1px solid var(--ink-soft); border-radius: 3px; background: var(--sheet); color: var(--ink); font: inherit; }
+#start { width: 100%; margin: 4px 0 16px; padding: 8px 10px; border: 1px solid var(--ink-soft); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; }
 #timeline { list-style: none; padding: 0; margin-bottom: 20px; }
 .day { padding: 8px 0 4px; font-weight: 600; }
 .event { position: relative; border-left: 3px solid var(--line); margin-left: 7px; }
@@ -139,7 +160,7 @@ details[open] > summary::after { content: "Close Evidence Passport"; }
 #chatbot-answer { white-space: pre-line; overflow-wrap: anywhere; }
 #our-verdict { margin-bottom: 10px; font-weight: 650; }
 #our-causes li { margin-bottom: 10px; }
-#our-causes strong { display: block; font-weight: 650; color: var(--possible); }
+#our-causes strong { display: flex; width: fit-content; }
 #comparison table { width: 100%; margin-bottom: 16px; border-collapse: collapse; text-align: left; }
 #comparison th, #comparison td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 #comparison tbody th { font-weight: 400; }
@@ -150,9 +171,17 @@ details[open] > summary::after { content: "Close Evidence Passport"; }
 @keyframes move { to { background-position: 24px 0; } }
 @media (prefers-reduced-motion: reduce) { .progress { animation: none; } }
 
-/* Phones and narrow windows: one column */
+/* Phones and narrow windows: one column, the clues fold away and the tabs sit at the bottom */
 @media (max-width: 860px) {
-  .desk, .versus { grid-template-columns: 1fr; }
+  .desk, .versus { grid-template-columns: minmax(0, 1fr); }
   .topbar, .clues, .report { padding-left: 20px; padding-right: 20px; }
-  .report { border-left: 0; border-top: 1px solid var(--line); }
+  .clues select, .clues textarea { font-size: 16px; }
+  .report { border-left: 0; padding-bottom: 110px; }
+  .clues-folded .clues { display: none; }
+  .clues-folded #show-clues { display: block; }
+  #verdict { font-size: 22px; }
+  #facts .quote { display: block; }
+  .tabs { position: fixed; z-index: 1; inset: auto 0 0; display: flex; flex-wrap: nowrap; gap: 0; margin: 0; padding: 0 6px; background: var(--fog); border-top: 1px solid var(--line); border-bottom: 0; }
+  .tabs button { flex: 1; min-height: 60px; padding: 6px 4px; border-bottom: 0; border-top: 4px solid transparent; margin: 0; font-size: 14px; line-height: 1.2; }
+  .tabs button[aria-selected="true"] { border-top-color: var(--lime); }
 }

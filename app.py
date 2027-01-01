@@ -72,9 +72,10 @@ def find_input_error(data):
 def read_saved_ideas():
     """Read the saved ideas. A missing or broken file counts as empty."""
     try:
-        return json.loads(SAVED_IDEAS.read_text(encoding="utf-8"))
+        saved = json.loads(SAVED_IDEAS.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+    return saved if isinstance(saved, dict) else {}
 
 
 def fingerprint(clues):
@@ -87,7 +88,14 @@ def save_ideas(key, value):
     saved = read_saved_ideas()
     service = urlparse(os.getenv("LLM_BASE_URL", "")).hostname or "not recorded"
     saved[key] = {**value, "service": service, "saved_at": datetime.now().strftime("%d %b, %H:%M")}
-    SAVED_IDEAS.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+    # Write a new file first, then swap it in, so stopping halfway can't damage the earlier reports.
+    new_file = SAVED_IDEAS.with_name(f"{SAVED_IDEAS.name}.{os.getpid()}.tmp")
+    try:
+        new_file.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+        new_file.replace(SAVED_IDEAS)
+    except OSError as error:
+        # The answer can still be shown. It just won't be remembered.
+        print("The answer couldn't be saved:", type(error).__name__)
 
 
 def get_ideas(clues, timeline, ask_again=False):

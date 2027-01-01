@@ -4,9 +4,9 @@
 
 *Know what happened. Understand what might have happened. Verify before acting.*
 
-Built for **Hack the New Year 2027** (Team LGTM), Challenge 1: **Midnight Deploy** (On-Call and Incident Response).
+Built for **Hack the New Year 2027** (by LGTM), Challenge 1: **Midnight Deploy** (On-Call and Incident Response).
 
-> **Status:** in development during the hackathon (30 December 2026 to 1 January 2027). This README describes the planned design. Tick off the items under [Progress](#progress) as they start working.
+> **Status:** a working prototype, built during the hackathon (30 December 2026 to 1 January 2027). See [Progress](#progress) for what is finished and what is not.
 
 ## The problem
 
@@ -58,6 +58,7 @@ Python checks every quote and sets the labels
 One JSON result
         |--> Proof Check
         |--> Evidence Passport
+        |--> Chatbot vs TracePilot (a separate plain question to the AI)
 ```
 
 ### What the AI can and cannot decide
@@ -182,7 +183,7 @@ Run `copy .env.example .env` (Windows), then fill in your values:
 ```
 LLM_BASE_URL=https://openrouter.ai/api/v1
 LLM_API_KEY=your_key_here
-LLM_MODEL=prime-intellect/intellect-4:free,recursive/flint-v1.1:free,openrouter/free
+LLM_MODEL=openrouter/free,prime-intellect/intellect-4:free,recursive/flint-v1.1:free
 TAVILY_API_KEY=your_key_here
 FLASK_DEBUG=1
 ```
@@ -197,6 +198,7 @@ Add these lines to `.gitignore`:
 .env
 venv/
 __pycache__/
+saved_ideas.json
 ```
 
 **4. Run the app**
@@ -245,8 +247,9 @@ Always store the full date. Otherwise 00:05 is sorted before 23:50.
   },
   "facts": [
     {
-      "text": "The database reported full connections at 23:40",
-      "quote": "2026-12-31T23:40 ERROR database connections full",
+      "quote": "2026-12-31T23:40:12 ERROR database connection pool full",
+      "source": "logs",
+      "line": 7,
       "verified": true
     }
   ],
@@ -254,11 +257,12 @@ Always store the full date. Otherwise 00:05 is sorted before 23:50.
     {
       "text": "Full database connections are stopping payments",
       "label": "Weakly supported",
-      "label_reason": "Only 1 verified clue",
+      "label_reason": "Only 1 verified clue supports it.",
       "evidence_for": [
         {
-          "quote": "2026-12-31T23:40 ERROR database connections full",
+          "quote": "2026-12-31T23:40:12 ERROR database connection pool full",
           "source": "logs",
+          "line": 7,
           "verified": true
         }
       ],
@@ -289,20 +293,34 @@ All data is made up.
 | **4. Guilty release** | New code uses a database column that isn't there | Blame the release, because this time it is the cause |
 | **5. Past midnight** | A database login expires at 00:00 | Put the events in the right order across two dates, and find the expired login |
 
+## Real test results
+
+Run with `python measure.py` on 1 January 2027, using free OpenRouter models. Each incident was judged on one run. Incidents 4 and 5 hadn't finished when this was written.
+
+| Incident | TracePilot's answer | Matched the expected answer |
+| --- | --- | --- |
+| **1. Wrong suspect** | Not finished. The free AI took too long | No result |
+| **2. Outside problem** | "We can't tell yet". The top cause was weakly supported | No |
+| **3. Not enough proof** | "We can't tell yet" | Yes |
+
+- **Quotes:** 18 of the AI's 20 quotes were really in the clues. Python caught the other 2 and didn't count them.
+- **Answers change between runs:** on 31 December, incident 2 did point to the old software on the client side. On 1 January, the same incident gave "We can't tell yet".
+- **The plain chatbot did well:** its answers to these three incidents were reasonable. TracePilot's advantage is that its quotes and times are checked, not that it is always more accurate.
+
 ## Safety
 
-- Every suggested check should be low-risk and should only look, not change anything.
+- Suggested checks should only look, not change anything. Steps that start with a risky word, such as "restart", are hidden. The engineer must still read each one.
 - TracePilot never fixes or changes a system by itself.
-- Passwords, emails and keys should be removed from logs before they are sent to the AI or Tavily.
-- If Tavily fails, the app should still work without web links.
-- If the AI returns broken JSON, the app tries once more and then shows an error.
+- Common kinds of passwords, emails and keys are hidden before anything is sent to the AI or Tavily. The filter can miss some.
+- If Tavily fails, the app still works without web links.
+- If the AI returns broken JSON, the app tries the next model, or the same one once more. Then it shows an error.
 
 ## Known limits
 
 - It depends on the clues it is given. Missing logs mean weaker answers.
 - A verified quote proves the line is in the logs, not that the cause is correct.
 - Comparing times only works if the clocks on different systems agree.
-- It has only been designed for made-up incidents so far.
+- It has only been tried on made-up incidents so far.
 
 ## Implementation log
 
@@ -379,6 +397,12 @@ All data is made up.
 - **Test:** run `python measure.py`. If the AI is busy, run it again, and it only asks for what is missing. Use `--fresh` to ask for everything again.
 - **Known limits:** five made-up incidents are a small test. The word match is simple, so a person must read the answers.
 
+### Design update
+
+- **Implemented:** a dark look with one bright colour, an answer card at the top, a card for each cause, and labels that use a symbol, words and a colour. On a phone, the clues fold away after you analyse and the tabs sit at the bottom.
+- **Files:** `templates/index.html`, `static/style.css`, `static/app.js`
+- **Test:** analyse a sample, then make the browser window narrow.
+
 ### Saved reports
 
 - **Implemented:** the AI's ideas are saved in `saved_ideas.json`, so the same clues don't need the AI again. The page says when they were saved. **Ask the AI again** gets a fresh answer.
@@ -395,18 +419,18 @@ All data is made up.
 
 - [ ] Incident 1 works from start to finish
 - [x] Quotes and times are checked by code
-- [ ] Tavily results appear and affect the answer
+- [x] Tavily results appear in the report
 - [x] Proof Check shows facts, causes and next steps
 - [x] Evidence Passport opens on click
 - [x] Incident Log timeline
-- [ ] Incidents 2 and 3 work
-- [ ] Backup demo video
+- [x] Incidents 2 and 3 give a report
+- [x] Backup demo video
 
 **For the final submission (1 January, 12:30 PM)**
 
 - [ ] Nebius connected
 - [x] Chatbot vs TracePilot page
-- [ ] Chatbot vs TracePilot checked with real runs
+- [x] Chatbot answers collected from real runs
 - [ ] Results table from testing 5 to 6 incidents
 - [ ] Live deployment link
 - [ ] Final presentation
@@ -422,6 +446,5 @@ All data is made up.
 
 ## Links
 
-- **GitHub repository:** add link
-- **Live demo:** add link
-- **Demo video (optional):** add link
+- **GitHub repository:** https://github.com/dakshi-yadav/tracepilot
+- **Live demo:** not online yet. Follow [Setup](#setup) to run it on your computer
